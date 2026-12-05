@@ -29,6 +29,11 @@ window.WEDDING_CONFIG = {
   // Leave "" if you want a pure static site with no external submission.
   blessingEndpoint: "",
 
+  // Banner maker on shader7.com: always a direct UPI QR to the visitor's own UPI ID
+  bannerAllowWebsiteMode: false,
+  bannerDefaultMode: "direct",
+  bannerPageTitle: "Shagun Banner Maker — Free UPI QR Wedding Banner | Shader7",
+
   // Poster / venue standee text
   posterHeading: "Send Your Blessings & Shagun",
   posterSubheading: "Scan to bless the newlyweds via any UPI app"

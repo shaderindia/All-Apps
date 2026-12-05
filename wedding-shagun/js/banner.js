@@ -37,12 +37,17 @@
     };
   }
 
+  /** Shared sites (shader7.com) turn off the "Shagun Page" QR: it would point at the demo page. */
+  function websiteAllowed() {
+    return cfg.bannerAllowWebsiteMode !== false;
+  }
+
   function loadState() {
     const defaults = {
       names: cfg.coupleNames || "",
       meta: [cfg.weddingDate, cfg.venue].filter(Boolean).join(" • "),
       upiId: cfg.upiId || "",
-      mode: "website",
+      mode: websiteAllowed() ? cfg.bannerDefaultMode || "website" : "direct",
       sizeId: "banner25x6",
       showUpi: true
     };
@@ -52,6 +57,7 @@
         const merged = { ...defaults, ...saved };
         if (!SIZES[merged.sizeId]) merged.sizeId = defaults.sizeId;
         if (merged.mode !== "direct") merged.mode = "website";
+        if (!websiteAllowed()) merged.mode = "direct";
         return merged;
       }
     } catch (_) {
@@ -420,15 +426,18 @@
     const size = SIZES[state.sizeId];
     const px = pixelSize(size);
     if (list.length) {
-      el.textContent = list.join(" ");
-      el.className = "field-error";
+      const needsOwnUpi = upi.isPlaceholderUpi(receivingUpi()) && list.length === 1;
+      el.textContent = needsOwnUpi ? "👉 Type your own UPI ID above to make your banner." : list.join(" ");
+      el.className = needsOwnUpi ? "field-hint banner-prompt" : "field-error";
       return;
     }
     let msg = `${size.name} (${size.sub}) • ${px.w} × ${px.h} px`;
     if (state.mode === "website") {
       msg += ` • QR opens your Shagun page — money goes to ${cfg.upiId} and is recorded in your sheet.`;
     } else {
-      msg += ` • QR opens the UPI app directly — money goes to ${receivingUpi()}. These payments are NOT recorded in your sheet.`;
+      msg += websiteAllowed()
+        ? ` • QR opens the UPI app directly — money goes to ${receivingUpi()}. These payments are NOT recorded in your sheet.`
+        : ` • Guests scan and pay ${receivingUpi()} directly, with 0% fee.`;
     }
     el.textContent = msg;
     el.className = "field-hint";
@@ -437,7 +446,8 @@
   function syncInputs() {
     $("banner-names").value = state.names;
     $("banner-meta").value = state.meta;
-    $("banner-upi").value = state.mode === "website" ? cfg.upiId : state.upiId;
+    const shownUpi = state.mode === "website" ? cfg.upiId : state.upiId;
+    $("banner-upi").value = upi.isPlaceholderUpi(shownUpi) ? "" : shownUpi;
     $("banner-show-upi").checked = Boolean(state.showUpi);
     document.querySelectorAll("[data-banner-mode]").forEach((b) => {
       const active = b.dataset.bannerMode === state.mode;
@@ -452,7 +462,7 @@
     $("banner-upi-note").textContent =
       state.mode === "website"
         ? `The Shagun page pays ${cfg.upiId}. Type a different UPI ID to switch this banner to a direct UPI QR.`
-        : "Direct UPI QR — guests pay this UPI ID straight from their app.";
+        : "Guests scan the banner and pay this UPI ID straight from GPay, PhonePe, Paytm or BHIM.";
   }
 
   function slug() {
@@ -500,7 +510,7 @@
     if (global.jspdf && global.jspdf.jsPDF) return Promise.resolve(global.jspdf.jsPDF);
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./js/jspdf.umd.min.js?v=20261205f";
+      s.src = "./js/jspdf.umd.min.js?v=20261205h";
       s.onload = () => (global.jspdf && global.jspdf.jsPDF ? resolve(global.jspdf.jsPDF) : reject(new Error("PDF engine failed to load.")));
       s.onerror = () => reject(new Error("PDF download needs the online page (couldn't load the PDF engine)."));
       document.head.appendChild(s);
@@ -629,6 +639,9 @@
     cfg = config || {};
     siteUrl = url;
     state = loadState();
+    if (!websiteAllowed()) {
+      document.querySelectorAll("[data-banner-mode-group]").forEach((el) => el.classList.add("hidden"));
+    }
     syncInputs();
     bind();
     renderPreview();

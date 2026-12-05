@@ -1,4 +1,4 @@
-const CACHE_NAME = "shader7-v20";
+const CACHE_NAME = "shader7-v21";
 
 const CORE_ASSETS = [
   "/",

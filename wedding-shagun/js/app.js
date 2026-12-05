@@ -376,7 +376,7 @@
   function initPosterView() {
     $("guest-view").classList.add("hidden");
     $("poster-view").classList.remove("hidden");
-    document.title = `${cfg.coupleNames} — Shagun Banner Maker`;
+    document.title = cfg.bannerPageTitle || `${cfg.coupleNames} — Shagun Banner Maker`;
     const siteUrl = `${window.location.origin}${window.location.pathname}`;
     if (window.BannerMaker) window.BannerMaker.init(cfg, siteUrl);
   }
