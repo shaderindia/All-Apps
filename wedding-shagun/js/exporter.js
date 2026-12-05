@@ -204,6 +204,10 @@
       `<script src="./js/app.js?v=${ASSET_VERSION}"></script>`,
       `<script>\n${escapeInlineScript(appText)}\n</script>`
     );
+    // Strip the Shader7 site bar and noindex from the couple's own exported website.
+    bundled = bundled
+      .replace(/<!--S7BAR-->[\s\S]*?<!--\/S7BAR-->/, "")
+      .replace(/\s*<meta name="robots" content="noindex" \/>/, "");
     bundled = bundled.replace(
       /<meta name="theme-color" content="[^"]*"\s*\/>/,
       () => `<meta name="theme-color" content="${theme.primary}" />`
