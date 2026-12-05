@@ -519,8 +519,11 @@ function verifyBankEmails() {
     updateUpiValidation();
     updateLedgerStatus();
     updateFieldValidation();
+    const fmtNow = window.PRINT_FORMATS[state.printFormat] || {};
+    const isBanner = fmtNow.kind === "banner";
+    $("card-preview-canvas").setAttribute("data-banner", isBanner ? "1" : "0");
     window.CardRenderer.renderCardToCanvas($("card-preview-canvas"), state, {
-      targetWidth: 900,
+      targetWidth: isBanner ? 500 : 900,
       photoImage
     });
     renderWebPreview();
@@ -706,9 +709,30 @@ function verifyBankEmails() {
       if (!confirmExport(false)) return;
       try {
         await window.CardExporter.downloadPng(state, photoImage);
-        setFeedback("High-res 300 DPI PNG downloaded!", false);
+        setFeedback("High-resolution PNG downloaded!", false);
       } catch (err) {
         setFeedback(err.message || "Could not generate PNG.", true);
+      }
+    });
+
+    $("download-jpg-btn").addEventListener("click", async () => {
+      if (!confirmExport(false)) return;
+      try {
+        setFeedback("Preparing photo…", false);
+        await window.CardExporter.downloadJpg(state, photoImage);
+        setFeedback("Photo (JPG) downloaded!", false);
+      } catch (err) {
+        setFeedback(err.message || "Could not generate photo.", true);
+      }
+    });
+
+    $("download-qr-btn").addEventListener("click", async () => {
+      if (!confirmExport(false)) return;
+      try {
+        await window.CardExporter.downloadQrOnly(state);
+        setFeedback("QR code downloaded!", false);
+      } catch (err) {
+        setFeedback(err.message || "Could not generate QR.", true);
       }
     });
 

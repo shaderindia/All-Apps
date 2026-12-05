@@ -172,32 +172,65 @@
     }
   }
 
+  /** Build the banner content from the banner-maker page state. */
+  function stateOptions() {
+    const names = String(state.names || "").trim() || "Bride & Groom";
+    const direct = state.mode === "direct";
+    return {
+      names,
+      meta: String(state.meta || "").trim(),
+      direct,
+      payload: qrPayload(),
+      showUpi: state.showUpi || direct,
+      upiText: `UPI ID: ${receivingUpi() || "—"}`,
+      heading: direct ? "" : cfg.posterHeading,
+      sub: direct ? "" : cfg.posterSubheading,
+      colors: {
+        maroon: cssVar("--maroon", "#6b1d2f"),
+        gold: cssVar("--gold", "#c59b27"),
+        goldLight: cssVar("--gold-light", "#e7d5a3"),
+        soft: cssVar("--bg-soft", "#f4ede3"),
+        muted: cssVar("--text-muted", "#66585c"),
+        text: cssVar("--text-main", "#241b1e")
+      }
+    };
+  }
+
   function render(canvas, W, H) {
+    return drawBanner(canvas, W, H, stateOptions());
+  }
+
+  /**
+   * Pure banner renderer, shared by the banner maker page and the card maker.
+   * o = { names, meta, direct, payload, showUpi, upiText, heading?, sub?, colors{maroon,gold,goldLight,soft,muted,text} }
+   */
+  function drawBanner(canvas, W, H, o) {
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
     const u = W / 1000;
     const tall = H / W > 1.8;
 
-    const maroon = cssVar("--maroon", "#6b1d2f");
-    const gold = cssVar("--gold", "#c59b27");
-    const goldLight = cssVar("--gold-light", "#e7d5a3");
-    const soft = cssVar("--bg-soft", "#f4ede3");
-    const muted = cssVar("--text-muted", "#66585c");
-    const textMain = cssVar("--text-main", "#241b1e");
+    const c = o.colors || {};
+    const maroon = c.maroon || "#6b1d2f";
+    const gold = c.gold || "#c59b27";
+    const goldLight = c.goldLight || "#e7d5a3";
+    const soft = c.soft || "#f4ede3";
+    const muted = c.muted || "#66585c";
+    const textMain = c.text || "#241b1e";
     const serif = '"Cormorant Garamond", Georgia, serif';
     const sans = '"Plus Jakarta Sans", Arial, sans-serif';
 
-    const names = String(state.names || "").trim() || "Bride & Groom";
-    const meta = String(state.meta || "").trim();
-    const direct = state.mode === "direct";
-    const heading = direct ? "Send Your Shagun via UPI" : cfg.posterHeading || "Send Your Blessings & Shagun";
-    const sub = direct ? "Scan with any UPI app to bless the newlyweds" : cfg.posterSubheading || "Scan to bless the newlyweds via any UPI app";
+    const names = String(o.names || "").trim() || "Bride & Groom";
+    const meta = String(o.meta || "").trim();
+    const direct = Boolean(o.direct);
+    const heading = o.heading || (direct ? "Send Your Shagun via UPI" : "Send Your Blessings & Shagun");
+    const sub = o.sub || (direct ? "Scan with any UPI app to bless the newlyweds" : "Scan to bless the newlyweds via any UPI app");
     const steps = direct
-      ? [["1. Open any UPI app", "GPay, PhonePe, Paytm or BHIM"], ["2. Scan this QR", "Payee: " + names], ["3. Enter amount & pay", "Your blessings mean the world"]]
+      ? [["1. Open any UPI app", "GPay, PhonePe, Paytm or BHIM"], ["2. Scan this QR", "Payee: " + (o.payee || names)], ["3. Enter amount & pay", "Your blessings mean the world"]]
       : [["1. Scan QR", "Point your phone camera at this code"], ["2. Pick Shagun", "Choose an amount & add a wish"], ["3. Pay via UPI", "GPay, PhonePe, Paytm or BHIM"]];
-    const showUpi = state.showUpi || direct;
-    const upiText = `UPI ID: ${receivingUpi() || "—"}`;
+    const showUpi = Boolean(o.showUpi);
+    const upiText = o.upiText || "";
 
     // Background & frame
     ctx.fillStyle = "#ffffff";
@@ -347,7 +380,7 @@
         ctx.strokeStyle = maroon;
         ctx.stroke();
         const pad = 26 * u;
-        drawQr(ctx, qrPayload(), x + pad, y + pad, qrSize - pad * 2);
+        drawQr(ctx, o.payload, x + pad, y + pad, qrSize - pad * 2);
       } else {
         b.draw(y);
       }
@@ -467,7 +500,7 @@
     if (global.jspdf && global.jspdf.jsPDF) return Promise.resolve(global.jspdf.jsPDF);
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./js/jspdf.umd.min.js?v=20261205e";
+      s.src = "./js/jspdf.umd.min.js?v=20261205f";
       s.onload = () => (global.jspdf && global.jspdf.jsPDF ? resolve(global.jspdf.jsPDF) : reject(new Error("PDF engine failed to load.")));
       s.onerror = () => reject(new Error("PDF download needs the online page (couldn't load the PDF engine)."));
       document.head.appendChild(s);
@@ -602,5 +635,5 @@
     fontsReady().then(renderPreview);
   }
 
-  global.BannerMaker = { init, render, SIZES, pixelSize, _state: () => state };
+  global.BannerMaker = { init, render, drawBanner, drawQr, SIZES, pixelSize, fontsReady, _state: () => state };
 })(window);

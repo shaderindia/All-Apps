@@ -139,6 +139,33 @@
     ctx.restore();
   }
 
+  function renderBanner(canvas, state, theme, w, h) {
+    const U = global.UpiHelper;
+    const website = isWebsiteMode(state);
+    const fixedAmt = U.parsePositiveInt(state.fixedAmount);
+    const names = getDisplayNames(state);
+    const upiId = String(state.upiId || "").trim() || "yourname@okicici";
+    global.BannerMaker.drawBanner(canvas, w, h, {
+      names,
+      meta: [String(state.weddingDate || "").trim(), String(state.venue || "").trim()].filter(Boolean).join(" • "),
+      direct: !website,
+      payload: getQrPayload(state),
+      showUpi: true,
+      upiText: `UPI ID: ${upiId}`,
+      payee: String(state.payeeName || "").trim() || names,
+      heading: !website && fixedAmt ? `Send ${U.formatInr(fixedAmt)} Shagun via UPI` : "",
+      colors: {
+        maroon: theme.primary,
+        gold: theme.accent,
+        goldLight: theme.accentSoft,
+        soft: theme.softBg,
+        muted: theme.muted,
+        text: theme.text
+      }
+    });
+    return canvas;
+  }
+
   function renderCardToCanvas(canvas, state, options) {
     if (!canvas) return;
     const opts = options || {};
@@ -147,6 +174,10 @@
 
     const targetWidth = opts.targetWidth || fmt.widthPx;
     const targetHeight = Math.round((targetWidth * fmt.heightPx) / fmt.widthPx);
+
+    if (fmt.kind === "banner" && global.BannerMaker && global.BannerMaker.drawBanner) {
+      return renderBanner(canvas, state, theme, targetWidth, targetHeight);
+    }
 
     canvas.width = targetWidth;
     canvas.height = targetHeight;
@@ -403,6 +434,7 @@
     getDisplayNames,
     getMonogram,
     getQrPayload,
+    renderBanner,
     isWebsiteMode,
     renderCardToCanvas
   };

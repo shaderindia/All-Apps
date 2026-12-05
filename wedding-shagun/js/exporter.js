@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  const ASSET_VERSION = "20261205e"; // keep in sync with ?v= in guest.html
+  const ASSET_VERSION = "20261205f"; // keep in sync with ?v= in guest.html
   const DEFAULT_PRESETS = [501, 1001, 2101, 5101, 11001];
 
   function makeSlug(state) {
@@ -45,8 +45,8 @@
    * to download on some mobile browsers.
    */
   function downloadPng(state, photoImage) {
-    const { canvas } = renderPrintCanvas(state, photoImage);
-    const filename = `${makeSlug(state)}-blessings-card.png`;
+    const { canvas, fmt } = renderPrintCanvas(state, photoImage);
+    const filename = `${makeSlug(state)}-shagun-${fmt.id}.png`;
     return new Promise((resolve, reject) => {
       if (typeof canvas.toBlob !== "function") {
         triggerDownload(canvas.toDataURL("image/png"), filename);
@@ -64,14 +64,47 @@
     });
   }
 
+  function canvasBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error("Image too large for this device."))),
+        type,
+        quality
+      );
+    });
+  }
+
+  /** JPG photo — easy to share on WhatsApp or save to the gallery. */
+  async function downloadJpg(state, photoImage) {
+    const { canvas, fmt } = renderPrintCanvas(state, photoImage);
+    downloadBlob(await canvasBlob(canvas, "image/jpeg", 0.93), `${makeSlug(state)}-shagun-${fmt.id}.jpg`);
+  }
+
+  /** Just the QR code, large and sharp, for your own designs. */
+  async function downloadQrOnly(state) {
+    const payload = global.CardRenderer.getQrPayload(state);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 1200;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 1200, 1200);
+    if (global.BannerMaker && global.BannerMaker.drawQr) {
+      // Extra white margin on top of drawQr's own border = a full 4-module quiet zone.
+      global.BannerMaker.drawQr(ctx, payload, 60, 60, 1080);
+    }
+    downloadBlob(await canvasBlob(canvas, "image/png"), `${makeSlug(state)}-shagun-qr.png`);
+  }
+
   function downloadPdf(state, photoImage) {
     if (!global.jspdf || typeof global.jspdf.jsPDF !== "function") {
       throw new Error("PDF engine failed to load.");
     }
     const { canvas, fmt } = renderPrintCanvas(state, photoImage);
 
-    // PNG keeps QR edges perfectly crisp (JPEG artefacts can hurt scanning on cheap printers).
-    const imgData = canvas.toDataURL("image/png");
+    // PNG keeps card QR edges crisp; huge banners use high-quality JPEG to keep the PDF small.
+    const isBanner = fmt.kind === "banner";
+    const imgData = isBanner ? canvas.toDataURL("image/jpeg", 0.93) : canvas.toDataURL("image/png");
     const pdf = new global.jspdf.jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -83,8 +116,8 @@
       subject: "Wedding Shagun UPI QR Card",
       creator: "Wedding Blessings Card & Shagun QR Maker"
     });
-    pdf.addImage(imgData, "PNG", 0, 0, fmt.widthMm, fmt.heightMm, undefined, "FAST");
-    pdf.save(`${makeSlug(state)}-blessings-card.pdf`);
+    pdf.addImage(imgData, isBanner ? "JPEG" : "PNG", 0, 0, fmt.widthMm, fmt.heightMm, undefined, "FAST");
+    pdf.save(`${makeSlug(state)}-shagun-${fmt.id}.pdf`);
   }
 
   function safeJsonEmbed(obj) {
@@ -219,6 +252,8 @@
   global.CardExporter = {
     downloadPng,
     downloadPdf,
+    downloadJpg,
+    downloadQrOnly,
     downloadStandaloneHtml,
     buildGuestConfig,
     renderPrintCanvas

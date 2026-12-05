@@ -86,6 +86,38 @@
       heightMm: 152.4,
       widthPx: 1200,
       heightPx: 1800
+    },
+    // Long venue banners (flex prints are made at 75–100 DPI; keeps canvases under
+    // the ~16.7M px mobile Safari limit while the QR stays pixel-sharp).
+    banner25x6: {
+      id: "banner25x6",
+      kind: "banner",
+      name: "Long Banner 2.5×6 ft",
+      subtitle: "76 × 183 cm",
+      widthMm: 762,
+      heightMm: 1829,
+      widthPx: 2550,
+      heightPx: 6121
+    },
+    banner2x5: {
+      id: "banner2x5",
+      kind: "banner",
+      name: "Long Banner 2×5 ft",
+      subtitle: "61 × 152 cm",
+      widthMm: 610,
+      heightMm: 1524,
+      widthPx: 2402,
+      heightPx: 6000
+    },
+    rollup: {
+      id: "rollup",
+      kind: "banner",
+      name: "Roll-up Banner",
+      subtitle: "85 × 200 cm",
+      widthMm: 850,
+      heightMm: 2000,
+      widthPx: 2510,
+      heightPx: 5906
     }
   };
 })(window);
