@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6b1d2f" />
+  <title>Wedding Shagun — Bless the Newlyweds</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%AA%B7%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css?v=20261205e" />
+</head>
+<body>
+  <!-- Guest Shagun View -->
+  <main id="guest-view" class="page-shell">
+    <div id="setup-banner" class="setup-banner hidden" role="status">
+      <span>⚠️</span>
+      <div>
+        <strong>Setup reminder:</strong> This page does not have a real UPI ID yet. Set your UPI ID in the
+        card builder (or in <code>js/config.js</code>) before printing or sharing QR codes.
+      </div>
+    </div>
+
+    <article class="wedding-card">
+      <header class="hero">
+        <div id="crest-wrap" class="crest-wrap" aria-hidden="true"></div>
+        <p class="eyebrow">Subh Vivah • Wedding Shagun</p>
+        <h1 id="couple-names" class="couple-title">Kavya &amp; Arjun</h1>
+        <p id="wedding-meta" class="wedding-meta"></p>
+        <p id="welcome-copy" class="welcome-copy"></p>
+      </header>
+
+      <!-- Step 1: Amount -->
+      <section class="section-block" aria-labelledby="amount-heading">
+        <div class="section-label">
+          <span id="amount-heading">1. Choose Shagun Amount</span>
+          <span class="section-sub">Auspicious INR</span>
+        </div>
+
+        <div id="amount-grid" class="amount-grid"></div>
+
+        <div class="custom-amount-wrap">
+          <span class="currency-prefix" aria-hidden="true">₹</span>
+          <input
+            id="custom-amount"
+            class="input-field with-prefix"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            placeholder="Or enter custom amount"
+            aria-label="Custom Shagun amount in rupees"
+          />
+        </div>
+        <p id="amount-error" class="field-error hidden">Please enter a whole amount of ₹1 or more.</p>
+        <p id="amount-limit-hint" class="field-hint hidden">
+          Note: Standard UPI transactions are typically capped at ₹1,00,000 per day by banks.
+        </p>
+      </section>
+
+      <!-- Step 2: Optional Blessing -->
+      <section class="section-block" aria-labelledby="blessing-heading">
+        <div class="section-label">
+          <span id="blessing-heading">2. Add Your Blessing</span>
+          <span class="section-sub">Optional</span>
+        </div>
+
+        <div class="field-stack">
+          <input
+            id="guest-name"
+            class="input-field"
+            type="text"
+            maxlength="40"
+            placeholder="Your name (shown in UPI note)"
+            aria-label="Your name"
+          />
+          <div>
+            <textarea
+              id="blessing-input"
+              class="input-field textarea-field"
+              maxlength="140"
+              placeholder="Write a warm wish for the couple..."
+              aria-label="Wedding wish or blessing"
+            ></textarea>
+            <p id="blessing-count" class="field-hint">0/140</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Resilient UPI Payment -->
+      <section class="section-block" aria-labelledby="pay-heading">
+        <div class="section-label">
+          <span id="pay-heading">3. Send via Any UPI App</span>
+          <span id="ref-code-badge" class="ref-badge">Ref: #SHG-······</span>
+        </div>
+
+        <a id="pay-upi-btn" class="btn-primary" href="#">
+          Pay ₹1,001 via UPI App
+        </a>
+        <p class="field-hint">
+          Works with GPay, PhonePe, Paytm, BHIM &amp; banking apps. If your browser blocks app launch, scan or copy below.
+        </p>
+        <p id="desktop-hint" class="field-hint hidden">
+          On a computer? Open your UPI app on your phone and scan the QR code below instead.
+        </p>
+
+        <div class="fallback-card">
+          <p class="fallback-title">Scan or Save UPI QR</p>
+          <p id="qr-amount-label" class="fallback-desc"></p>
+          <div class="qr-frame">
+            <canvas id="upi-qr-canvas" aria-label="Dynamic UPI payment QR code"></canvas>
+          </div>
+          <div class="qr-actions">
+            <button id="download-upi-qr-btn" type="button" class="btn-secondary">
+              Download QR Image
+            </button>
+          </div>
+
+          <div class="upi-pill">
+            <span id="upi-id-text" class="upi-id-text"></span>
+            <button id="copy-upi-btn" type="button" class="copy-btn">Copy UPI ID</button>
+          </div>
+        </div>
+
+        <button id="confirm-paid-btn" type="button" class="btn-confirm">
+          I've Sent My Shagun
+        </button>
+      </section>
+    </article>
+
+    <footer class="footer-links">
+      <a href="?poster=1">Open Printable Venue QR Standee →</a>
+    </footer>
+  </main>
+
+  <!-- Banner Maker View (?poster=1) -->
+  <main id="poster-view" class="banner-shell hidden">
+    <div class="poster-toolbar no-print">
+      <a href="./guest.html" class="btn-secondary">← Back to Shagun Page</a>
+      <div class="banner-actions">
+        <button id="download-standee-btn" type="button" class="btn-secondary">📷 Download Photo</button>
+        <button id="download-pdf-btn" type="button" class="btn-secondary">📄 Download PDF</button>
+        <button id="download-poster-qr-btn" type="button" class="btn-secondary">QR Only</button>
+        <button id="print-poster-btn" type="button" class="btn-secondary">🖨 Print</button>
+      </div>
+    </div>
+
+    <div class="banner-layout no-print">
+      <section class="banner-editor" aria-label="Edit banner">
+        <h1 class="banner-title">Shagun Banner Maker</h1>
+
+        <label class="banner-label" for="banner-names">Couple Names</label>
+        <input id="banner-names" class="input-field" type="text" maxlength="40" placeholder="e.g., Kavya &amp; Arjun" />
+
+        <label class="banner-label" for="banner-meta">Date / Venue <span class="section-sub">Optional</span></label>
+        <input id="banner-meta" class="input-field" type="text" maxlength="60" placeholder="e.g., 14 Feb 2027 • Siliguri" />
+
+        <label class="banner-label" for="banner-upi">UPI ID</label>
+        <input id="banner-upi" class="input-field" type="text" maxlength="64" placeholder="9876543210@ybl"
+          autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email" />
+        <p id="banner-upi-note" class="field-hint"></p>
+
+        <span class="banner-label">QR Code Opens</span>
+        <div class="banner-seg">
+          <button type="button" class="banner-seg-btn" data-banner-mode="website">
+            <strong>Shagun Page</strong><span>Guests pick amount • recorded in your sheet</span>
+          </button>
+          <button type="button" class="banner-seg-btn" data-banner-mode="direct">
+            <strong>UPI App Directly</strong><span>Straight to payment • not recorded</span>
+          </button>
+        </div>
+
+        <label class="banner-check">
+          <input id="banner-show-upi" type="checkbox" /> Show UPI ID on banner
+        </label>
+
+        <span class="banner-label">Banner Size</span>
+        <div class="banner-sizes">
+          <button type="button" class="banner-size-btn" data-banner-size="banner25x6"><strong>Long 2.5 × 6 ft</strong><span>76 × 183 cm</span></button>
+          <button type="button" class="banner-size-btn" data-banner-size="rollup"><strong>Roll-up</strong><span>85 × 200 cm</span></button>
+          <button type="button" class="banner-size-btn" data-banner-size="banner2x5"><strong>Long 2 × 5 ft</strong><span>61 × 152 cm</span></button>
+          <button type="button" class="banner-size-btn" data-banner-size="a4"><strong>A4 Standee</strong><span>21 × 29.7 cm</span></button>
+        </div>
+
+        <p id="banner-status" class="field-hint" role="status" aria-live="polite"></p>
+        <button id="banner-reset-btn" type="button" class="link-reset">Reset to wedding details</button>
+      </section>
+
+      <div class="banner-preview-wrap">
+        <canvas id="banner-preview" aria-label="Banner preview"></canvas>
+      </div>
+    </div>
+
+    <style id="banner-print-style"></style>
+    <div class="banner-print-only">
+      <img id="banner-print-img" alt="Printable Shagun banner" />
+    </div>
+  </main>
+
+  <!-- Record & Thank-You Modal -->
+  <div id="thankyou-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-confirm-step">
+        <div class="modal-badge" aria-hidden="true">✍️</div>
+        <h2 class="modal-title" style="font-size: 1.6rem;">Record Your Shagun</h2>
+        <p id="confirm-step-summary" class="modal-summary"></p>
+        <div style="text-align: left; margin-bottom: 14px;">
+          <label for="utr-input" class="section-label" style="margin-bottom: 6px;">
+            <span>UPI Ref / UTR Number</span>
+            <span class="section-sub">Optional (12 digits)</span>
+          </label>
+          <input
+            id="utr-input"
+            class="input-field"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            maxlength="22"
+            placeholder="e.g., 432198765432 (from GPay/PhonePe)"
+            aria-label="Optional UPI Reference or UTR number"
+          />
+          <p class="field-hint">
+            Adding your UTR helps the couple verify your gift in their Shagun ledger.
+          </p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button id="save-utr-btn" type="button" class="btn-primary">Confirm &amp; Record Blessing</button>
+          <button id="skip-utr-btn" type="button" class="btn-secondary" style="width: 100%;">Skip UTR &amp; Finish</button>
+        </div>
+      </div>
+
+      <div id="modal-done-step" class="hidden">
+        <div class="modal-badge" aria-hidden="true">🪷</div>
+        <h2 id="modal-title" class="modal-title">Thank You!</h2>
+        <p id="modal-body" class="modal-body"></p>
+        <div id="modal-summary" class="modal-summary hidden"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button id="modal-close-btn" type="button" class="btn-primary">Done</button>
+          <button id="send-another-btn" type="button" class="btn-secondary" style="width: 100%;">Send Another Blessing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/qrcode.min.js?v=20261205e"></script>
+  <script src="./js/config.js?v=20261205e"></script>
+  <script src="./js/upi.js?v=20261205e"></script>
+  <script src="./js/banner.js?v=20261205e"></script>
+  <script src="./js/app.js?v=20261205e"></script>
+</body>
+</html>

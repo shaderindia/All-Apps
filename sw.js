@@ -1,4 +1,4 @@
-const CACHE_NAME = "shader7-v18";
+const CACHE_NAME = "shader7-v19";
 
 const CORE_ASSETS = [
   "/",
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   "/hourlysalarycalculator/",
   "/receiptpro/",
   "/fairshare/",
+  "/wedding-shagun/",
   "/berofchat/",
   "/cnc-machinist/",
   "/css/tailwind.min.css",
