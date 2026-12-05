@@ -153,6 +153,7 @@
       showUpi: true,
       upiText: `UPI ID: ${upiId}`,
       payee: String(state.payeeName || "").trim() || names,
+      footer: state.closingLine == null ? "With love and gratitude" : state.closingLine,
       heading: !website && fixedAmt ? `Send ${U.formatInr(fixedAmt)} Shagun via UPI` : "",
       colors: {
         maroon: theme.primary,
@@ -427,7 +428,18 @@
     // Bottom footer blessing
     ctx.fillStyle = theme.muted;
     ctx.font = `italic 600 ${Math.round(24 * s)}px "Cormorant Garamond", Georgia, serif`;
-    ctx.fillText("With love and gratitude", w / 2, h - 94 * s);
+    const closing = String(state.closingLine == null ? "With love and gratitude" : state.closingLine).trim();
+    if (closing) {
+      const closingFitted = fitText(
+        ctx,
+        closing,
+        w - 220 * s,
+        (px) => `italic 600 ${px}px "Cormorant Garamond", Georgia, "Noto Serif Devanagari", serif`,
+        24 * s,
+        15 * s
+      );
+      ctx.fillText(closingFitted, w / 2, h - 94 * s);
+    }
   }
 
   global.CardRenderer = {

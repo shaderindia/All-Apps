@@ -21,7 +21,8 @@
     photoDataUrl: "",
     ledgerUrl: "",
     presetAmounts: [501, 1001, 2101, 5101, 11001],
-    defaultAmount: 1001
+    defaultAmount: 1001,
+    closingLine: "With love and gratitude"
   };
 
   // Keep in sync with google-apps-script.gs
@@ -535,6 +536,7 @@ function verifyBankEmails() {
     $("wedding-date").value = state.weddingDate;
     $("wedding-venue").value = state.venue;
     $("welcome-message").value = state.welcomeMessage;
+    $("closing-line").value = state.closingLine == null ? "" : state.closingLine;
     $("upi-id").value = state.upiId;
     $("payee-name").value = state.payeeName;
     $("fixed-amount").value = state.fixedAmount;
@@ -589,6 +591,35 @@ function verifyBankEmails() {
     bindInput("wedding-date", "weddingDate");
     bindInput("wedding-venue", "venue");
     bindInput("welcome-message", "welcomeMessage");
+    bindInput("closing-line", "closingLine");
+
+    // 100 closing-line suggestions (shared with the banner maker)
+    const closingGroups = (window.BannerMaker && window.BannerMaker.CLOSING_LINES) || [];
+    closingGroups.forEach((g) => {
+      const og = document.createElement("optgroup");
+      og.label = `${g.group} (${g.lines.length})`;
+      g.lines.forEach((line) => {
+        const opt = document.createElement("option");
+        opt.value = line;
+        opt.textContent = line;
+        og.appendChild(opt);
+      });
+      $("closing-suggest").appendChild(og);
+    });
+    const setClosing = (text) => {
+      state.closingLine = text;
+      $("closing-line").value = text;
+      saveState();
+      renderPreview();
+    };
+    $("closing-suggest").addEventListener("change", (e) => {
+      if (e.target.value) setClosing(e.target.value);
+      e.target.value = "";
+    });
+    $("closing-random").addEventListener("click", () => {
+      const all = closingGroups.flatMap((g) => g.lines).filter((l) => l !== state.closingLine);
+      if (all.length) setClosing(all[Math.floor(Math.random() * all.length)]);
+    });
     bindInput("upi-id", "upiId");
     bindInput("payee-name", "payeeName");
     bindInput("fixed-amount", "fixedAmount");
