@@ -1101,7 +1101,7 @@
         }
     </style>
 <link rel="stylesheet" href="/css/app-banners.css?v=20260904-banners"/>
-<link rel="stylesheet" href="workspace.css?v=20261119-ui5">
+<link rel="stylesheet" href="workspace.css?v=20261206-ui6">
 </head>
 <body>
 
@@ -1805,7 +1805,8 @@ function calculate(){
     let stdRpmVal = 0;
     let stdFeedVal = 0;
     let pitchVal = 0;
-    let peckWarning = `<div class="info-box"><div class="info-box-title">⚙️ Machine Telemetry &amp; Speed Limits</div><p style="font-size:0.84rem; margin:0;">RPM limit: <strong>${maxRpm} RPM</strong>. Actual cutting speed: <strong>${(Math.PI * D * rpmStdRaw / 1000).toFixed(2)} m/min</strong>${requestedRpm > maxRpm ? ` (target ${V} m/min needs ${Math.round(requestedRpm)} RPM; spindle limit applied and feed recalculated)` : ""}.${depthBlank ? " No depth entered, so 2 × diameter is used." : ""}</p></div>`;
+    const telemetryBox = `<div class="info-box" style="margin-top: 15px;"><div class="info-box-title">⚙️ Machine Telemetry &amp; Speed Limits</div><p style="font-size:0.84rem; margin:0;">RPM limit: <strong>${maxRpm} RPM</strong>. Actual cutting speed: <strong>${(Math.PI * D * rpmStdRaw / 1000).toFixed(2)} m/min</strong>${requestedRpm > maxRpm ? ` (target ${V} m/min needs ${Math.round(requestedRpm)} RPM; spindle limit applied and feed recalculated)` : ""}.${depthBlank ? " No depth entered, so 2 × diameter is used." : ""}</p></div>`;
+    let peckWarning = '';
     let minTap = { r: 0, f: 0 };
     let stdTap = { r: 0, f: 0 };
     let maxTap = { r: 0, f: 0 };
@@ -2189,7 +2190,7 @@ function calculate(){
             ` : ''}
         </div>
         
-        ${peckWarning}
+        ${peckWarning}${telemetryBox}
     `;
 
     // Build G-code HTML for the separate full-width G-code panel
@@ -2258,7 +2259,17 @@ function calculate(){
     initSimCanvas();
     saveSetup();
     updateResultDock(stdRpmVal, stdFeedVal);
+    syncStickyResults();
 }
+
+// Desktop: pin the results panel only when it fits on screen, so warnings are never hidden in an inner scroll
+function syncStickyResults() {
+    const panel = document.querySelector('.results-panel');
+    if (!panel) return;
+    const fits = window.innerWidth >= 868 && panel.offsetHeight <= window.innerHeight - 32;
+    panel.classList.toggle('is-sticky', fits);
+}
+window.addEventListener('resize', () => requestAnimationFrame(syncStickyResults));
 
 // Mobile quick-result bar: visible while the results panel is below the screen
 let dockHasResult = false;
