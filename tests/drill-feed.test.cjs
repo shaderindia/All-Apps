@@ -60,10 +60,10 @@ test('customVc takes precedence over default material cutting speed', () => {
 const helperCtx = vm.createContext({});
 vm.runInContext(extract('drillFeedPerRev','// SMART TAPPING')+extract('getSyncedTap','// Global simulation'), helperCtx);
 test('drill feed/rev is adjusted by workpiece material', () => {
-  assert.equal(helperCtx.materialFeedPerRev(10, 'mild'), 0.14);
-  assert.equal(helperCtx.materialFeedPerRev(10, 'stainless'), 0.105);
-  assert.equal(helperCtx.materialFeedPerRev(10, 'aluminum'), 0.175);
-  assert.equal(helperCtx.materialFeedPerRev(10, 'unknown'), 0.14);
+  assert.equal(helperCtx.materialFeedPerRev(10, 'mild'), 0.156);
+  assert.equal(helperCtx.materialFeedPerRev(10, 'stainless'), 0.117);
+  assert.equal(helperCtx.materialFeedPerRev(10, 'aluminum'), 0.195);
+  assert.equal(helperCtx.materialFeedPerRev(10, 'unknown'), 0.156);
 });
 test('peck increment Q scales with material and has a floor', () => {
   assert.equal(helperCtx.peckDepth(8, 'mild'), 6);
@@ -113,4 +113,37 @@ test('coordinate formatting keeps a decimal point', () => {
   assert.equal(context.fmtCoord(2), '2.0');
   assert.equal(context.fmtCoord(2.25), '2.25');
   assert.equal(context.fmtCoord(-0.1234), '-0.123');
+});
+
+// ---- Feed / RPM model ----
+test('small drills get a small feed (no 0.07 mm/rev on a 1 mm drill)', () => {
+  assert.equal(helperCtx.drillFeedPerRev(1), 0.022);
+  assert.ok(helperCtx.drillFeedPerRev(3) < 0.06);
+  assert.equal(helperCtx.drillFeedPerRev(0.2), 0.01);
+});
+test('feed per rev rises smoothly with diameter (no step jumps)', () => {
+  let prev = 0, prevD = 0;
+  for (let d = 1; d <= 30; d += 0.5) {
+    const f = helperCtx.drillFeedPerRev(d);
+    assert.ok(f >= prev, 'monotonic at ' + d);
+    // feed never grows faster than the diameter itself (old table jumped 43% from Ø5 to Ø5.5)
+    if (prev) assert.ok(f / prev <= d / prevD + 0.01, 'no jump at ' + d);
+    prev = f; prevD = d;
+  }
+  assert.ok(helperCtx.drillFeedPerRev(60) <= 0.45);
+});
+test('carbide drills take more feed than HSS', () => {
+  assert.ok(helperCtx.materialFeedPerRev(10, 'mild', 'carbide') > helperCtx.materialFeedPerRev(10, 'mild', 'hss'));
+});
+test('deep holes reduce speed and feed', () => {
+  assert.equal(helperCtx.depthReduction(30, 10).vc, 1);
+  assert.equal(helperCtx.depthReduction(40, 10).vc, 0.9);
+  assert.equal(helperCtx.depthReduction(70, 10).f, 0.85);
+  assert.equal(helperCtx.depthReduction(100, 10).vc, 0.7);
+});
+test('drilling power and torque estimate', () => {
+  // Ø10, 0.16 mm/rev, 22 m/min, 700 RPM, mild steel: 0.16*22*10*2000/240000 = 0.29 kW
+  const p = helperCtx.drillPower(10, 0.16, 22, 700, 'mild');
+  assert.equal(p.kw, 0.29);
+  assert.ok(p.nm > 3.5 && p.nm < 4.5);
 });

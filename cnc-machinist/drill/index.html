@@ -1573,13 +1573,31 @@ diaEl.addEventListener('input', () => {
     }
 });
 
-// Correct industrial drill feed per rev
-function drillFeedPerRev(d){
-    if (d <= 5) return 0.07;
-    if (d <= 8) return 0.10;
-    if (d <= 12) return 0.14;
-    if (d <= 20) return 0.18;
-    return 0.25;
+// Twist-drill feed per rev (mm/rev) in mild steel: smooth curve f = 0.022 × D^0.85
+// (≈0.02 at Ø1, 0.10 at Ø6, 0.16 at Ø10, 0.28 at Ø20). Carbide drills take ~15% more.
+function drillFeedPerRev(d, tool){
+    if (!(d > 0)) return 0;
+    const f = 0.022 * Math.pow(d, 0.85) * (tool === 'carbide' ? 1.15 : 1);
+    return Number(Math.min(0.45, Math.max(0.01, f)).toFixed(3));
+}
+
+// Hole depth vs diameter: long holes need slower speed and lighter feed for chip evacuation
+function depthReduction(depth, d){
+    const ld = depth > 0 && d > 0 ? depth / d : 0;
+    if (ld <= 3) return { ld, vc: 1, f: 1 };
+    if (ld <= 5) return { ld, vc: 0.9, f: 0.9 };
+    if (ld <= 8) return { ld, vc: 0.8, f: 0.85 };
+    return { ld, vc: 0.7, f: 0.75 };
+}
+
+// Specific cutting force kc (N/mm²) per workpiece group, for spindle power / torque
+const drillKc = { mild:2000, alloy:2400, stainless:2500, aluminum:700, castiron:1100, brass:780 };
+// Drilling power (kW) Pc = f·vc·D·kc / 240000, torque (N·m) = Pc·30000 / (π·n)
+function drillPower(d, fRev, vc, rpm, mat){
+    const kc = drillKc[mat] || 2000;
+    const kw = (fRev * vc * d * kc) / 240000;
+    const nm = rpm > 0 ? (kw * 30000) / (Math.PI * rpm) : 0;
+    return { kw: Number(kw.toFixed(2)), w: Math.round(kw * 1000), nm: Number(nm.toFixed(nm < 1 ? 2 : 1)) };
 }
 
 // SMART TAPPING SYNC: Adjusts RPM slightly to force a perfect whole-number Feed
@@ -1595,8 +1613,8 @@ function drillFeedFactor(mat){
 }
 
 // Material-aware feed/rev estimate (mm/rev), rounded to 3 decimals
-function materialFeedPerRev(d, mat){
-    return Number((drillFeedPerRev(d) * drillFeedFactor(mat)).toFixed(3));
+function materialFeedPerRev(d, mat, tool){
+    return Number((drillFeedPerRev(d, tool) * drillFeedFactor(mat)).toFixed(3));
 }
 
 // Peck increment Q: smaller pecks in gummy/tough materials, larger in free-cutting ones
@@ -1774,7 +1792,9 @@ function calculate(){
         brass:{hss:12,hssco:15,carbide:25}
     };
 
-    const V = customVc ? customVc : (op === "drill" ? drillV[mat][tool] : tapV[mat][tool]);
+    const depthCut = op === "drill" && !depthBlank ? depthReduction(depth, D) : { ld: 0, vc: 1, f: 1 };
+    const baseV = op === "drill" ? drillV[mat][tool] : tapV[mat][tool];
+    const V = customVc ? customVc : Number((baseV * depthCut.vc).toFixed(1));
 
     // Initial mathematically standard RPMs
     const requestedRpm = (1000 * V) / (Math.PI * D);
@@ -1800,7 +1820,7 @@ function calculate(){
     }
 
     if(op === "drill"){
-        const f_rev = customFn || materialFeedPerRev(D, mat);
+        const f_rev = customFn || Number((materialFeedPerRev(D, mat, tool) * depthCut.f).toFixed(3));
         
         // Ensure Drill values are rounded integers
         const rpmMin = Math.round(rpmMinRaw);
@@ -1810,6 +1830,14 @@ function calculate(){
         stdRpmVal = rpmStd;
         stdFeedVal = Number((rpmStd * f_rev).toFixed(1));
         pitchVal = f_rev;
+
+        if (depthCut.vc < 1 && !(customVc && customFn)) {
+            peckWarning += `
+            <div class="info-box" style="margin-top: 15px;">
+                <div class="info-box-title">📉 Deep-Hole Reduction Applied</div>
+                <p style="font-size: 0.82rem; margin-top: 2px;">At ${depthCut.ld.toFixed(1)}× D, ${customVc ? '' : `cutting speed is reduced to ${Math.round(depthCut.vc * 100)}%`}${!customVc && !customFn ? ' and ' : ''}${customFn ? '' : `feed/rev to ${Math.round(depthCut.f * 100)}%`} of the short-hole value so chips can clear.${depthCut.ld > 8 ? ' Beyond 8× D, a parabolic-flute or through-coolant drill is strongly recommended.' : ''}</p>
+            </div>`;
+        }
 
         const drillCycleSel = document.getElementById("drillCycle").value;
         const pecking = drillCycleSel === 'G83' || drillCycleSel === 'G73';
@@ -2059,6 +2087,7 @@ function calculate(){
     }
 
     const metrics = calculateDrillMetrics(op, D, depth, stdRpmVal, stdFeedVal, pitchVal, simDrillCycle, simQ);
+    const drillPwr = op === 'drill' ? drillPower(D, pitchVal, metrics.vc, stdRpmVal, mat) : { kw: 0, nm: 0 };
     const tapDrill = (op === 'tap') ? getTapDrill(D, pitchVal) : null;
     const preDrillDepth = (op === 'tap') ? tapPreDrillDepth(D, pitchVal, depth) : null;
 
@@ -2113,7 +2142,7 @@ function calculate(){
             <div class="metric-card">
                 <span class="metric-label">${op === 'drill' ? 'Feed / Rev (fn)' : 'Thread Pitch'}</span>
                 <span class="metric-value">${pitchVal} <span class="metric-unit">${op === 'drill' ? 'mm/rev' : 'mm'}</span></span>
-                <span class="metric-sub">${op === 'drill' ? (customFn ? 'Custom feed/rev' : 'Material-adjusted estimate') : 'Thread lead'}</span>
+                <span class="metric-sub">${op === 'drill' ? (customFn ? 'Custom feed/rev' : (depthCut.f < 1 ? 'Material + depth adjusted' : (tool === 'carbide' ? 'Material-adjusted, carbide' : 'Material-adjusted estimate'))) : 'Thread lead'}</span>
             </div>
             ${op === 'tap' && tapDrill ? `
             <div class="metric-card highlight">
@@ -2132,6 +2161,11 @@ function calculate(){
                 <span class="metric-label">Material Removal</span>
                 <span class="metric-value">${metrics.mrr} <span class="metric-unit">cm³/min</span></span>
                 <span class="metric-sub">Chip removal volume</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Spindle Power</span>
+                <span class="metric-value">${drillPwr.kw < 0.1 ? drillPwr.w : drillPwr.kw} <span class="metric-unit">${drillPwr.kw < 0.1 ? 'W' : 'kW'}</span></span>
+                <span class="metric-sub">Torque ≈ ${drillPwr.nm} N·m at the cut</span>
             </div>
             `}
             <div class="metric-card">
