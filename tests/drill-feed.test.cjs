@@ -147,3 +147,18 @@ test('drilling power and torque estimate', () => {
   assert.equal(p.kw, 0.29);
   assert.ok(p.nm > 3.5 && p.nm < 4.5);
 });
+
+// ---- Whole-number feeds ----
+test('rigid tapping RPM snaps so feed is a whole number', () => {
+  const m8 = context.getSyncedTap(477, 1.25);   // M8x1.25
+  assert.equal(m8.r, 476); assert.equal(m8.f, 595); assert.equal(m8.r * 1.25, m8.f);
+  const m4 = context.getSyncedTap(477, 0.7);    // M4x0.7 -> steps of 10
+  assert.equal(m4.r, 470); assert.equal(m4.f, 329);
+  const m6 = context.getSyncedTap(318, 1);
+  assert.equal(m6.r, 318); assert.equal(m6.f, 318);
+  assert.ok(Number.isInteger(context.getSyncedTap(1061, 1.75).f));
+});
+test('drill feed rounds to whole mm/min', () => {
+  assert.equal(context.roundFeed(560, 0.133), 74);
+  assert.equal(context.roundFeed(6000, 0.0001), 1);
+});

@@ -1600,10 +1600,24 @@ function drillPower(d, fRev, vc, rpm, mat){
     return { kw: Number(kw.toFixed(2)), w: Math.round(kw * 1000), nm: Number(nm.toFixed(nm < 1 ? 2 : 1)) };
 }
 
-// SMART TAPPING SYNC: Adjusts RPM slightly to force a perfect whole-number Feed
+// SMART TAPPING SYNC: lowers RPM slightly so Feed = RPM × Pitch is a whole number
+// (e.g. M8×1.25 → RPM in steps of 4). Feed must stay exactly RPM × Pitch for rigid tapping,
+// so for unusual pitches where that would cost more than 5% RPM, keep the exact decimal feed.
 function getSyncedTap(baseRpm, pitch) {
-    const r = Math.max(1, Math.round(baseRpm));
-    return {r, f: Number((r * pitch).toFixed(6))};
+    const r0 = Math.max(1, Math.round(baseRpm));
+    const dec = (String(pitch).split('.')[1] || '').length;
+    const scale = Math.pow(10, Math.min(dec, 6));
+    const num = Math.round(pitch * scale);
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    const step = scale / gcd(num, scale);       // smallest RPM increment giving an integer feed
+    const r = Math.floor(r0 / step) * step;
+    if (r >= 1 && (r0 - r) <= r0 * 0.05) return { r, f: Math.round(r * pitch) };
+    return { r: r0, f: Number((r0 * pitch).toFixed(6)) };
+}
+
+// Drill feed rate (mm/min) as a whole number, never below 1
+function roundFeed(rpm, fRev) {
+    return Math.max(1, Math.round(rpm * fRev));
 }
 
 // Workpiece feed multipliers applied to the diameter-based feed/rev estimate
@@ -1829,7 +1843,7 @@ function calculate(){
         const rpmMax = Math.round(rpmMaxRaw);
         
         stdRpmVal = rpmStd;
-        stdFeedVal = Number((rpmStd * f_rev).toFixed(1));
+        stdFeedVal = roundFeed(rpmStd, f_rev);
         pitchVal = f_rev;
 
         if (depthCut.vc < 1 && !(customVc && customFn)) {
@@ -2105,7 +2119,7 @@ function calculate(){
                 </div>
                 <div class="hud-right">
                     <span>Feed Rate</span>
-                    <span>${op === "drill" ? Number((rpmMinRaw * pitchVal).toFixed(1)) : minTap.f} <span style="font-size:0.75rem; font-weight:500;">mm/min</span></span>
+                    <span>${op === "drill" ? roundFeed(rpmMinRaw, pitchVal) : minTap.f} <span style="font-size:0.75rem; font-weight:500;">mm/min</span></span>
                 </div>
             </div>
 
@@ -2129,7 +2143,7 @@ function calculate(){
                 </div>
                 <div class="hud-right">
                     <span>Feed Rate</span>
-                    <span>${op === "drill" ? Number((rpmMaxRaw * pitchVal).toFixed(1)) : maxTap.f} <span style="font-size:0.75rem; font-weight:500;">mm/min</span></span>
+                    <span>${op === "drill" ? roundFeed(rpmMaxRaw, pitchVal) : maxTap.f} <span style="font-size:0.75rem; font-weight:500;">mm/min</span></span>
                 </div>
             </div>
         </div>
