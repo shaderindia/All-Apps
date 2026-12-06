@@ -132,7 +132,7 @@ function update() {
   }
 
   const outputs = {
-    rpm: number(result.rpm, 0), feed: number(result.feed, 1),
+    rpm: number(result.rpm, 0), feed: number(result.feed, 0),
     requestedRpm: number(result.requestedRpm, 0), requestedFeed: number(result.requestedFeed, 0),
     actualVc: number(result.actualVc, 1), actualFz: number(result.actualFz, 4),
     mrr: number(result.mrr, 2), time: duration(result.minutes),
@@ -141,6 +141,8 @@ function update() {
     hex: number(result.hex, 4),
     power: result.power === null ? '—' : number(result.power, 2),
     torque: result.torque === null ? '—' : number(result.torque, 1),
+    powerNote: result.kcSource === 'material' ? `kW · kc ≈ ${number(result.kc, 0)} N/mm² (material estimate)`
+      : result.kcSource === 'entered' ? `kW · kc ${number(result.kc, 0)} N/mm² (entered)` : 'kW, pick a material or enter kc',
     feedIpm: number(result.feed / 25.4, 1),
     actualSfm: number(result.actualVc * 3.28084, 0),
     gcode: MillingCore.gcode(result)
@@ -237,12 +239,12 @@ copy.addEventListener('click', () => {
     `Pass: ap ${f.ap.value} mm × ae ${f.ae.value} mm, ${f.length.value} mm × ${f.passes.value} pass(es)`,
     `Cutting data: ${vcInput.value} m/min Vc, ${fzInput.value} mm/tooth fz`,
     `Spindle: ${number(latest.rpm, 0)} RPM`,
-    `Cutting feed: ${number(latest.feed, 1)} mm/min (${number(latest.feed / 25.4, 1)} in/min)`,
+    `Cutting feed: ${number(latest.feed, 0)} mm/min (${number(latest.feed / 25.4, 1)} in/min)`,
     `Actual Vc: ${number(latest.actualVc, 1)} m/min (${number(latest.actualVc * 3.28084, 0)} SFM)`,
     `Actual fz: ${number(latest.actualFz, 4)} mm/tooth; max chip thickness ${number(latest.hex, 4)} mm`,
     `MRR: ${number(latest.mrr, 2)} cm³/min`,
     `Total in-cut time: ${duration(latest.minutes)}`,
-    `Estimated cutting power: ${latest.power === null ? 'not calculated' : `${number(latest.power, 2)} kW, ${number(latest.torque, 1)} N·m`}`,
+    `Estimated cutting power: ${latest.power === null ? 'not calculated' : `${number(latest.power, 2)} kW, ${number(latest.torque, 1)} N·m (kc ${number(latest.kc, 0)} N/mm², ${latest.kcSource === 'material' ? 'material estimate' : 'entered'})`}`,
     `G-code: ${MillingCore.gcode(latest).replace('\n', ' / ')}`,
     `Checks: ${latest.warnings.join(' ') || 'No machine-limit warnings.'}`,
     `Link: ${setupUrl()}`

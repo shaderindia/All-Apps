@@ -15,6 +15,31 @@
     nickel_superalloy: { label: 'Nickel superalloy (~320 HB)', group: 'ISO S', slot: [40, 'F02'], side: [50, 'F05'] }
   });
   const DIAMETERS = [2, 3, 4, 6, 8, 10, 12, 16, 20, 25];
+  // Approximate specific cutting force kc1 (N/mm² at 1 mm chip) and exponent mc per material,
+  // used only when the user leaves kc blank: kc = kc1 × hm^−mc (Sandvik Coromant formula).
+  const KC1 = Object.freeze({
+    unalloyed_steel: [1500, 0.25], low_alloy_steel: [1700, 0.25], high_alloy_steel: [1950, 0.25],
+    stainless_austenitic: [2000, 0.21], grey_cast_iron: [1100, 0.28], aluminum_wrought: [500, 0.25],
+    nickel_superalloy: [2900, 0.25], titanium_manual: [1400, 0.23], copper_manual: [700, 0.25]
+  });
+
+  // Average chip thickness for a 90° end mill in side milling / slotting (cutter edge on the
+  // workpiece edge): engagement arc φ = arccos(1 − 2·ae/D), hm = fz·(1 − cos φ)/φ (φ in radians).
+  // Slotting gives hm = 2·fz/π; narrow cuts give a thin average chip.
+  function meanChipThickness(diameter, ae, fz) {
+    const ratio = Math.min(1, ae / diameter);
+    if (!(ratio > 0) || !(fz > 0)) return 0;
+    const phi = Math.acos(1 - 2 * ratio);
+    return fz * (1 - Math.cos(phi)) / phi;
+  }
+
+  function materialKc(material, diameter, ae, fz) {
+    const data = KC1[material];
+    if (!data) return null;
+    const hm = meanChipThickness(diameter, ae, fz);
+    if (!(hm > 0)) return null;
+    return Math.round(data[0] * Math.pow(hm, -data[1]));
+  }
   const FEEDS = {
     F01: [0.012, 0.016, 0.021, 0.029, 0.037, 0.046, 0.054, 0.071, 0.087, 0.108],
     F02: [0.011, 0.015, 0.018, 0.025, 0.032, 0.038, 0.045, 0.058, 0.072, 0.089],
@@ -63,7 +88,7 @@
   }
 
   function gcode(result) {
-    return `S${result.rpm} M03\nG01 F${result.feed.toFixed(1)}`;
+    return `S${result.rpm} M03\nG01 F${Math.round(result.feed)}`;
   }
 
   function calculate(raw) {
@@ -86,20 +111,24 @@
     if (values.ae > values.diameter) {
       return { error: 'Radial engagement cannot exceed the cutter diameter.' };
     }
-    const kc = raw.kc === '' || raw.kc == null ? null : Number(raw.kc);
+    const kcEntered = raw.kc === '' || raw.kc == null ? null : Number(raw.kc);
     const availablePower = raw.availablePower === '' || raw.availablePower == null ? null : Number(raw.availablePower);
-    if (kc !== null && (!Number.isFinite(kc) || kc <= 0)) return { error: 'Specific cutting force must be greater than zero.' };
+    if (kcEntered !== null && (!Number.isFinite(kcEntered) || kcEntered <= 0)) return { error: 'Specific cutting force must be greater than zero.' };
     if (availablePower !== null && (!Number.isFinite(availablePower) || availablePower <= 0)) return { error: 'Available spindle power must be greater than zero.' };
 
     const requestedRpm = values.vc * 1000 / (Math.PI * values.diameter);
     const rpm = Math.floor(Math.min(requestedRpm, values.maxRpm, values.maxToolRpm));
     if (rpm < 1) return { error: 'The available RPM is below 1. Check speed, diameter and RPM limits.' };
     const requestedFeed = rpm * values.teeth * values.fz;
-    const feed = Math.floor(Math.min(requestedFeed, values.maxFeed) * 10) / 10;
-    if (feed < 0.1) return { error: 'The available cutting feed is below 0.1 mm/min. Check feed and machine limits.' };
+    // Whole mm/min, rounded down so it never exceeds the machine limit or requested chip load
+    const feed = Math.floor(Math.min(requestedFeed, values.maxFeed));
+    if (feed < 1) return { error: 'The available cutting feed is below 1 mm/min. Check feed and machine limits.' };
     const actualVc = Math.PI * values.diameter * rpm / 1000;
     const actualFz = feed / (rpm * values.teeth);
     const mrr = values.ap * values.ae * feed / 1000;
+    const autoKc = kcEntered === null ? materialKc(raw.material, values.diameter, values.ae, actualFz) : null;
+    const kc = kcEntered !== null ? kcEntered : autoKc;
+    const kcSource = kcEntered !== null ? 'entered' : (autoKc !== null ? 'material' : null);
     const minutes = values.length * values.passes / feed;
     const power = kc === null ? null : values.ap * values.ae * feed * kc / 60000000;
     const ratio = values.ae / values.diameter;
@@ -123,7 +152,7 @@
     if (reference && reference.error) warnings.push('Selected material baseline does not cover this diameter and radial engagement; use tool-specific cutting data.');
     else if (reference && values.ap > reference.referenceAp * values.diameter) warnings.push('Axial depth exceeds the selected material chart case. Confirm the tool maker permits this depth.');
     if (reference && !reference.error && reference.note) warnings.push(reference.note);
-    return { requestedRpm, rpm, requestedFeed, feed, actualVc, actualFz, mrr, minutes, power, torque, powerUse, hex, compensatedFz, engagementAngle, warnings, engagement: ratio };
+    return { requestedRpm, rpm, requestedFeed, feed, actualVc, actualFz, mrr, minutes, power, torque, powerUse, hex, compensatedFz, engagementAngle, warnings, engagement: ratio, kc, kcSource };
   }
-  return { calculate, suggestMaterial, chipThinningFactor, gcode, MATERIALS };
+  return { calculate, suggestMaterial, chipThinningFactor, gcode, meanChipThickness, materialKc, MATERIALS };
 });

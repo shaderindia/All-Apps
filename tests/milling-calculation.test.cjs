@@ -1,13 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { calculate, suggestMaterial, chipThinningFactor, gcode } = require('../cnc-machinist/millingcalculation/milling-core.js');
+const { calculate, suggestMaterial, chipThinningFactor, gcode, meanChipThickness, materialKc } = require('../cnc-machinist/millingcalculation/milling-core.js');
 
 const setup = { vc: 120, fz: 0.06, diameter: 12, teeth: 4, ap: 3, ae: 4, length: 150, passes: 1, maxRpm: 8000, maxToolRpm: 12000, maxFeed: 3000, kc: '', availablePower: '' };
 
 test('calculates a milling pass from metric milling formulas', () => {
   const result = calculate(setup);
   assert.equal(result.rpm, 3183);
-  assert.equal(result.feed, 763.9);
+  assert.equal(result.feed, 763);
   assert.ok(Math.abs(result.mrr - 3 * 4 * result.feed / 1000) < 0.001);
   assert.ok(Math.abs(result.minutes - 150 / result.feed) < 0.001);
   assert.equal(result.power, null);
@@ -105,5 +105,29 @@ test('engagement angle, torque and power utilisation follow from the pass', () =
 });
 
 test('G-code line uses the programmed, limit-respecting values', () => {
-  assert.equal(gcode(calculate(setup)), 'S3183 M03\nG01 F763.9');
+  assert.equal(gcode(calculate(setup)), 'S3183 M03\nG01 F763');
+});
+
+test('program feed is a whole number, rounded down', () => {
+  const r = calculate(setup);
+  assert.ok(Number.isInteger(r.feed));
+  assert.match(gcode(r), /G01 F763$/);
+  assert.ok(calculate({ ...setup, fz: 0.00001 }).error);
+});
+
+test('mean chip thickness matches Sandvik formula at full slot and half width', () => {
+  // slot: hm = 180·D·fz/(π·D·90) = 2fz/π
+  assert.ok(Math.abs(meanChipThickness(10, 10, 0.1) - 0.2 / Math.PI) < 1e-9);
+  assert.ok(meanChipThickness(10, 2, 0.1) < meanChipThickness(10, 5, 0.1));
+});
+
+test('power estimate works from the material when kc is left blank', () => {
+  const r = calculate({ ...setup, material: 'unalloyed_steel' });
+  assert.equal(r.kcSource, 'material');
+  assert.ok(r.kc > 2500 && r.kc < 4500, 'kc ' + r.kc); // thin chips (hm ≈ 0.035 mm) raise kc above kc1 = 1500
+  assert.ok(r.power > 0 && r.torque > 0);
+  const entered = calculate({ ...setup, material: 'unalloyed_steel', kc: 1800 });
+  assert.equal(entered.kcSource, 'entered'); assert.equal(entered.kc, 1800);
+  assert.equal(calculate(setup).power, null); // custom data, no kc: no guess
+  assert.ok(materialKc('aluminum_wrought', 12, 4, 0.06) < materialKc('stainless_austenitic', 12, 4, 0.06));
 });
