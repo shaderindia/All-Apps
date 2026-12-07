@@ -1,5 +1,14 @@
 # Salary Calculator - Changelog
 
+## Version 2.4 - December 7, 2026
+
+### Added
+- **Dark mode** for the Salary, Hours Only and Attendance tools (`dark.css`), with a sun/moon button in each tool's header. The choice is shared with the rest of shader7.com and syncs across open tabs.
+- The A4 salary report, hours report and attendance sheet stay paper-white in dark mode, so previews, prints, PDF and JPG exports look identical in both themes.
+
+### Fixed
+- **Attendance In/Out times** didn't match the hours: a 12h Night printed 22:00–06:00 (8h), a 12h A shift 09:00–17:00, B and C used A's times, and OT / 10h / 7.5h days had no times. Out is now always In + logged hours; start times per shift (8h, 12h Day, Night, A, B, C) are editable and remembered, and In/Out can be left blank for handwriting.
+
 ## Version 2.3 - December 7, 2026
 
 ### UI
