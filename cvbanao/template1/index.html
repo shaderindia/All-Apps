@@ -420,6 +420,24 @@
       flex: 1;
     }
 
+    .overflow-warning {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.86rem;
+      font-weight: 600;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .overflow-warning.show {
+      display: flex;
+    }
+
     .theme-picker-box {
       display: flex;
       align-items: center;
@@ -542,7 +560,7 @@
       display: block;
     }
 
-    .resume-info h2 {
+    .resume-info h2:first-of-type {
       font-size: 2.2em;
       font-weight: 800;
       color: #1f2937;
@@ -550,7 +568,7 @@
       line-height: 1.05;
     }
 
-    .resume-info h2 {
+    .resume-info h2 + h2 {
       font-size: 1.28em;
       font-weight: 700;
       color: var(--theme-color);
@@ -570,6 +588,11 @@
       align-items: center;
       gap: 4px;
       white-space: nowrap;
+    }
+
+    .contact-info span i {
+      color: var(--theme-color);
+      font-size: 0.92em;
     }
 
     .resume-content {
@@ -1367,6 +1390,10 @@
             <span>Large</span>
             <strong id="fontSizeDisplay">10pt</strong>
           </div>
+          <div class="overflow-warning" id="overflowWarning" role="alert" aria-live="polite">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>Resume content runs past 1 A4 page and won't download. Tap "Auto Adjust" or shorten text.</span>
+          </div>
 
           <div class="theme-picker-box">
             <label for="themeColorPicker">Theme Color</label>
@@ -2022,9 +2049,9 @@
             <h2>${escapeHTML(data.fullName) || "Your Name"}</h2>
             <h2>${escapeHTML(data.designation) || "Your Designation"}</h2>
             <div class="contact-info">
-              ${data.email ? `<span>📋§ ${escapeHTML(data.email)}</span>` : ""}
-              ${data.phone ? `<span>📋ž ${escapeHTML(data.phone)}</span>` : ""}
-              ${data.address ? `<span>🏠 ${escapeHTML(data.address)}</span>` : ""}
+              ${data.email ? `<span><i class="fa-solid fa-envelope" aria-hidden="true"></i> ${escapeHTML(data.email)}</span>` : ""}
+              ${data.phone ? `<span><i class="fa-solid fa-phone" aria-hidden="true"></i> ${escapeHTML(data.phone)}</span>` : ""}
+              ${data.address ? `<span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHTML(data.address)}</span>` : ""}
             </div>
           </div>
         </div>
@@ -2050,6 +2077,7 @@
       document.querySelector(".resume-container").innerHTML = resumeHTML;
       adjustFontSize(currentFontSize, false);
       setTimeout(updatePreviewScale, 50);
+      setTimeout(checkOverflowWarning, 80);
     }
 
     function updatePreviewScale() {
@@ -2091,12 +2119,34 @@
       if (shouldSave) {
         autoSaveResume();
         setTimeout(updatePreviewScale, 50);
+        setTimeout(checkOverflowWarning, 80);
       }
     }
 
+    function checkOverflowWarning() {
+      const warning = document.getElementById("overflowWarning");
+      if (!warning) return;
+      warning.classList.toggle("show", isResumeOverflowing());
+    }
+
+    // Pick the largest font size (in slider steps) that keeps the resume on one A4 page.
     function autoAdjustFont() {
-      adjustFontSize(9, true);
-      showToast("Font size adjusted.", "success");
+      const sizes = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
+      let selected = sizes[sizes.length - 1];
+      for (const size of sizes) {
+        adjustFontSize(size, false);
+        if (!isResumeOverflowing()) {
+          selected = size;
+          break;
+        }
+      }
+      adjustFontSize(selected, true);
+      checkOverflowWarning();
+      if (isResumeOverflowing()) {
+        showToast("Smallest font size reached, but the text is still too long. Please shorten some entries.", "error");
+      } else {
+        showToast(`Fitted to 1 page at ${selected}pt.`, "success");
+      }
     }
 
     function validateRequiredFields() {

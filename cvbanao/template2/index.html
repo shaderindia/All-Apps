@@ -479,6 +479,24 @@
       font-size: 13px;
     }
 
+    .overflow-warning {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.86rem;
+      font-weight: 600;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .overflow-warning.show {
+      display: flex;
+    }
+
     .theme-picker-box {
       display: flex;
       align-items: center;
@@ -563,7 +581,7 @@
 
     .resume-header {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 145px;
+      grid-template-columns: minmax(0, 1fr) 120px;
       gap: 30px;
       align-items: start;
       margin-bottom: 28px;
@@ -594,8 +612,8 @@
     }
 
     .resume-photo {
-      width: 132px;
-      height: 160px;
+      width: 108px;
+      height: 131px;
       border-radius: 16px;
       border: 1.5px solid var(--theme-color);
       overflow: hidden;
@@ -1254,6 +1272,10 @@
             <input id="fontSlider" aria-label="Adjust resume font size" type="range" min="7" max="12" value="10" step="0.5" oninput="adjustFontSize(this.value, true)" />
             <span>Large</span>
             <strong id="fontValue">10pt</strong>
+          </div>
+          <div class="overflow-warning" id="overflowWarning" role="alert" aria-live="polite">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>Resume content runs past 1 A4 page and won't download. Tap "Auto Adjust" or shorten text.</span>
           </div>
 
           <div class="theme-picker-box">
@@ -1983,6 +2005,7 @@
 
       adjustFontSize(currentFontSize, false);
       setTimeout(updatePreviewScale, 50);
+      setTimeout(checkOverflowWarning, 80);
     }
 
     function updatePreviewScale() {
@@ -2022,12 +2045,34 @@
       if (shouldSave) {
         autoSaveResume();
         setTimeout(updatePreviewScale, 50);
+        setTimeout(checkOverflowWarning, 80);
       }
     }
 
+    function checkOverflowWarning() {
+      const warning = document.getElementById("overflowWarning");
+      if (!warning) return;
+      warning.classList.toggle("show", isResumeOverflowing());
+    }
+
+    // Pick the largest font size (in slider steps) that keeps the resume on one A4 page.
     function autoAdjustFont() {
-      adjustFontSize(9, true);
-      showToast("Font size adjusted.", "success");
+      const sizes = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
+      let selected = sizes[sizes.length - 1];
+      for (const size of sizes) {
+        adjustFontSize(size, false);
+        if (!isResumeOverflowing()) {
+          selected = size;
+          break;
+        }
+      }
+      adjustFontSize(selected, true);
+      checkOverflowWarning();
+      if (isResumeOverflowing()) {
+        showToast("Smallest font size reached, but the text is still too long. Please shorten some entries.", "error");
+      } else {
+        showToast(`Fitted to 1 page at ${selected}pt.`, "success");
+      }
     }
 
     function safeSetStorage(key, value) {

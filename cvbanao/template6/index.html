@@ -240,6 +240,18 @@
       font-size: calc(2.85mm * var(--font-scale)); font-weight: 700; color: #1e293b;
       line-height: 1.28; margin-bottom: calc(1mm * var(--font-scale)); text-transform: uppercase;
     }
+    .eu-exp-list {
+      font-size: calc(2.55mm * var(--font-scale)); line-height: 1.34; color: #334155;
+      margin: 0; padding-left: calc(4mm * var(--font-scale));
+    }
+    .eu-exp-list li { margin-bottom: calc(0.5mm * var(--font-scale)); }
+    .eu-headline {
+      font-size: calc(3mm * var(--font-scale)); font-weight: 700; color: var(--theme-color);
+      margin: calc(1mm * var(--font-scale)) 0 calc(2mm * var(--font-scale)); line-height: 1.3;
+    }
+    .eu-about {
+      font-size: calc(2.6mm * var(--font-scale)); line-height: 1.4; color: #334155; margin: 0; text-align: justify;
+    }
     .eu-exp-desc {
       font-size: calc(2.55mm * var(--font-scale)); line-height: 1.34; color: #334155; margin: 0; text-align: justify;
     }
@@ -448,6 +460,15 @@
             </div>
           </div>
 
+          <!-- About Me Section -->
+          <div class="card">
+            <h2><i class="fa-solid fa-id-card"></i> About Me</h2>
+            <div>
+              <label for="aboutMe">Short profile (optional, 2–4 sentences)</label>
+              <textarea id="aboutMe" rows="4" placeholder="Experienced professional with... Skilled in... Looking for..."></textarea>
+            </div>
+          </div>
+
           <!-- Education Section -->
           <div class="card">
             <h2><i class="fa-solid fa-graduation-cap"></i> Education and Training</h2>
@@ -471,7 +492,7 @@
             <h2><i class="fa-solid fa-layer-group"></i> Skills</h2>
             <div class="grid">
               <div>
-                <label for="generalSkills">General & Soft Skills (Separated by comma or pipe)</label>
+                <label for="generalSkills">General & Soft Skills (one per line, or separated by | or commas)</label>
                 <textarea id="generalSkills" rows="3" placeholder="Problem Solving | Team Leadership | Agile Scrum | Technical Mentorship"></textarea>
               </div>
               <div>
@@ -653,13 +674,14 @@
 
     const basicInputIds = [
       "fullName", "designation", "email", "phone", "dob", "nationality",
-      "address", "generalSkills", "technicalSkills", "motherTongue"
+      "address", "aboutMe", "generalSkills", "technicalSkills", "motherTongue"
     ];
 
     const demoProfiles = [
       {
         fullName: "Alexander Weber",
         designation: "Senior Systems Engineer",
+        aboutMe: "Systems engineer with 6+ years of experience building reliable cloud infrastructure and deployment pipelines. Focused on automation, uptime and clear documentation for cross-functional teams.",
         email: "alexander.weber@example.com",
         phone: "+49 30 1234 5678",
         dob: "14/07/1993",
@@ -674,14 +696,14 @@
             institute: "Technical University of Berlin",
             dates: "01/09/2016 – 30/06/2018",
             location: "Berlin, Germany",
-            eqfLevel: "Level in EQF EQF level 7"
+            eqfLevel: "EQF level 7"
           },
           {
             course: "B.Sc. in Software Systems",
             institute: "University of Munich",
             dates: "01/10/2013 – 15/07/2016",
             location: "Munich, Germany",
-            eqfLevel: "Level in EQF EQF level 6"
+            eqfLevel: "EQF level 6"
           }
         ],
         experiences: [
@@ -708,6 +730,7 @@
       {
         fullName: "Elena Rossi",
         designation: "Data Analytics Consultant",
+        aboutMe: "Analytics consultant who turns raw business data into dashboards and forecasts that executives act on. Comfortable leading client workshops and explaining models in plain language.",
         email: "elena.rossi@example.com",
         phone: "+39 02 9876 5432",
         dob: "22/11/1994",
@@ -722,14 +745,14 @@
             institute: "Politecnico di Milano",
             dates: "01/10/2017 – 20/07/2019",
             location: "Milan, Italy",
-            eqfLevel: "Level in EQF EQF level 7"
+            eqfLevel: "EQF level 7"
           },
           {
             course: "B.A. in Economics and Statistics",
             institute: "University of Bologna",
             dates: "15/09/2014 – 30/06/2017",
             location: "Bologna, Italy",
-            eqfLevel: "Level in EQF EQF level 6"
+            eqfLevel: "EQF level 6"
           }
         ],
         experiences: [
@@ -802,6 +825,7 @@
       document.getElementById("dob").value = data.dob || "";
       document.getElementById("nationality").value = data.nationality || "";
       document.getElementById("address").value = data.address || "";
+      document.getElementById("aboutMe").value = data.aboutMe || "";
       document.getElementById("generalSkills").value = data.generalSkills || "";
       document.getElementById("technicalSkills").value = data.technicalSkills || "";
       document.getElementById("motherTongue").value = data.motherTongue || "";
@@ -939,7 +963,7 @@
           </div>
           <div style="grid-column: 1 / -1;">
             <label>EQF Level / Grade</label>
-            <input type="text" class="edu-eqf" value="${escapeAttr(data.eqfLevel || '')}" placeholder="Level in EQF EQF level 7" />
+            <input type="text" class="edu-eqf" value="${escapeAttr(data.eqfLevel || '')}" placeholder="EQF level 7" />
           </div>
         </div>
       `;
@@ -1254,6 +1278,7 @@
         dob: getValue("dob"),
         nationality: getValue("nationality"),
         address: getValue("address"),
+        aboutMe: getValue("aboutMe"),
         generalSkills: getValue("generalSkills"),
         technicalSkills: getValue("technicalSkills"),
         motherTongue: getValue("motherTongue"),
@@ -1273,7 +1298,10 @@
 
     function formatPipedSkills(text) {
       if (!text) return "";
-      const raw = String(text).split(/[\n|,]/).map(s => s.trim()).filter(Boolean);
+      const str = String(text);
+      // One per line or pipe-separated keeps commas inside items, e.g. "Machining (A, B and C axes)".
+      const separator = /[\n|]/.test(str.trim()) ? /[\n|]/ : /,/;
+      const raw = str.split(separator).map(s => s.trim()).filter(Boolean);
       return raw.map(s => escapeHTML(s)).join('<span class="eu-skill-sep">|</span>');
     }
 
@@ -1289,12 +1317,24 @@
 
         return `
           <div class="eu-edu-item">
-            ${topParts.length ? `<div class="eu-item-meta">${topParts.join(" ")}</div>` : ""}
+            ${topParts.length ? `<div class="eu-item-meta">${topParts.join(" &nbsp;|&nbsp; ")}</div>` : ""}
             ${titleParts.length ? `<div class="eu-edu-title">${titleParts.join(" &ndash; ")}</div>` : ""}
             ${item.eqfLevel ? `<div class="eu-edu-eqf">${escapeHTML(item.eqfLevel)}</div>` : ""}
           </div>
         `;
       }).join("");
+    }
+
+    function formatDob(value) {
+      const m = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : value;
+    }
+
+    function formatResponsibilities(text) {
+      if (!text) return "";
+      const lines = String(text).split("\n").map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) return `<p class="eu-exp-desc">${escapeHTML(text)}</p>`;
+      return `<ul class="eu-exp-list">${lines.map(l => `<li>${escapeHTML(l.replace(/^[-•*]\s*/, ""))}</li>`).join("")}</ul>`;
     }
 
     function formatExperience(items) {
@@ -1308,7 +1348,7 @@
         return `
           <div class="eu-exp-item">
             <div class="eu-exp-header-line">${parts.join(" &ndash; ")}</div>
-            ${item.responsibilities ? `<p class="eu-exp-desc">${escapeHTML(item.responsibilities).replaceAll("\n", "<br>")}</p>` : ""}
+            ${formatResponsibilities(item.responsibilities)}
           </div>
         `;
       }).join("");
@@ -1357,7 +1397,7 @@
     function updatePreview() {
       const data = getFormData();
       const metaItems = [];
-      if (data.dob) metaItems.push(`<span class="eu-meta-item"><span class="eu-meta-label">Date of birth:</span> ${escapeHTML(data.dob)}</span>`);
+      if (data.dob) metaItems.push(`<span class="eu-meta-item"><span class="eu-meta-label">Date of birth:</span> ${escapeHTML(formatDob(data.dob))}</span>`);
       if (data.nationality) metaItems.push(`<span class="eu-meta-item"><span class="eu-meta-label">Nationality:</span> ${escapeHTML(data.nationality)}</span>`);
       if (data.address) metaItems.push(`<span class="eu-meta-item"><span class="eu-meta-label">Address:</span> ${escapeHTML(data.address)}</span>`);
 
@@ -1377,6 +1417,7 @@
             </div>
             <div class="eu-header-main">
               <h1 class="eu-full-name">${escapeHTML(data.fullName || "YOUR NAME")}</h1>
+              ${data.designation ? `<div class="eu-headline">${escapeHTML(data.designation)}</div>` : ""}
               <div class="eu-name-divider"></div>
               <div class="eu-meta-row">
                 ${metaItems.join('<span class="eu-meta-sep">|</span>')}
@@ -1388,6 +1429,18 @@
               ` : ""}
             </div>
           </div>
+
+          <!-- About Me -->
+          ${data.aboutMe ? `
+            <section class="eu-section">
+              <div class="eu-section-head">
+                <span class="eu-bullet"></span>
+                <h2 class="eu-section-title">ABOUT ME</h2>
+                <div class="eu-section-rule"></div>
+              </div>
+              <p class="eu-about">${escapeHTML(data.aboutMe).replaceAll("\n", "<br>")}</p>
+            </section>
+          ` : ""}
 
           <!-- Education and Training -->
           ${data.education.length ? `
