@@ -1,4 +1,4 @@
-const CACHE_NAME = "shader7-v22";
+const CACHE_NAME = "shader7-v23";
 
 const CORE_ASSETS = [
   "/",
@@ -188,11 +188,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const responseClone = response.clone();
-
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
+          // Only cache good pages, so a 404/500 is never served later as the real page
+          if (response && response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
 
           return response;
         })
@@ -226,7 +228,9 @@ self.addEventListener("fetch", (event) => {
 
           return response;
         })
-        .catch(() => caches.match("/index.html"));
+        // Fail like a normal network error. Serving index.html here made failed
+        // scripts/images/fonts receive HTML ("Unexpected token '<'").
+        .catch(() => Response.error());
     })
   );
 });
