@@ -1,5 +1,14 @@
 # Salary Calculator - Changelog
 
+## Version 2.4.1 - December 7, 2026
+
+### Fixed (numbers that disagreed between pages)
+- **Days Off** meant "every day without hours" in the Salary report and Excel, but "days logged as 0 h" on the Hours page. All pages now use the Hours page meaning and show **Not entered** separately (Excel: new Days Not Entered row; blank days are empty cells instead of 0).
+- **Hour categories didn't add up**: holiday hours were counted in weekday/weekend hours *and* in Holiday hours. Weekday, weekend and holiday hours are now separate and always sum to the total (Salary page, report, Excel, and the Hours page, which gains a Public Holiday Hours box).
+- **"Off" day that was still paid**: choosing the Off shift and then entering hours paid the day on the Salary page while the attendance sheet printed OFF / 0. Entering hours now clears a stale Off shift, and the attendance sheet goes by the logged hours.
+- Salary report shows "Holiday: off" when holiday detection is switched off for the month.
+- Attendance switch renamed "Pre-fill logged days (In, Out and Hours)" because it also controls the Hours column.
+
 ## Version 2.4 - December 7, 2026
 
 ### Added

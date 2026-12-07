@@ -126,7 +126,7 @@
     const rates = normalizeSettings(settings);
     const totals = {
       hourlyRate: rates.hourlyRate, totalHours: 0, weekdayHours: 0, weekendHours: 0, holidayHours: 0,
-      nightHours: 0, cShiftHours: 0, otShiftHours: 0, daysWorked: 0, daysOff: 0, gross: 0,
+      nightHours: 0, cShiftHours: 0, otShiftHours: 0, daysWorked: 0, daysOff: 0, daysUnlogged: 0, gross: 0,
       basePay: 0, premiumPay: 0, extraHours: 0, effectiveHourlyRate: 0, days: []
     };
     for (let day = 1; day <= daysInMonth(monthKey); day++) {
@@ -139,12 +139,18 @@
       const multiplier = dayMultiplier({ weekend, holiday: Boolean(holiday), shift }, rates);
       const pay = hours * rates.hourlyRate * multiplier;
       totals.totalHours += hours;
-      if (weekend) totals.weekendHours += hours; else totals.weekdayHours += hours;
+      // Weekday, weekend and holiday hours are exclusive, so they always add up to the total.
       if (holiday) totals.holidayHours += hours;
+      else if (weekend) totals.weekendHours += hours;
+      else totals.weekdayHours += hours;
       if (shift === 'Night') totals.nightHours += hours;
       if (shift === 'C') totals.cShiftHours += hours;
       if (shift === 'OT') totals.otShiftHours += hours;
-      if (hours > 0) totals.daysWorked++; else totals.daysOff++;
+      // Same meaning as the Hours page: "off" is a day logged as 0 h; a blank day is "not entered".
+      const logged = raw !== undefined && raw !== null && String(raw) !== '';
+      if (hours > 0) totals.daysWorked++;
+      else if (logged || shift === '0') totals.daysOff++;
+      else totals.daysUnlogged++;
       totals.gross += pay;
       totals.basePay += hours * rates.hourlyRate;
       totals.days.push({ day, hours, shift, weekend, holiday, multiplier, pay });

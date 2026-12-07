@@ -44,6 +44,8 @@ test('salary compounds weekend, night and C shift multipliers per day', () => {
   const expected = 8 * 25 + 8 * 25 * 1.1 + 12 * 25 * 1.5 * 1.25 + 8 * 25 * 1.5;
   assert.ok(Math.abs(result.gross - expected) < 1e-9);
   assert.equal(result.daysWorked, 4);
+  assert.equal(result.daysOff, 0);
+  assert.equal(result.daysUnlogged, 30 - 4);
   assert.equal(result.extraHours, 36 - 160);
 });
 
@@ -54,6 +56,9 @@ test('holidays use the larger of holiday and weekend rates and default to no cha
   const plain = salary.calculateSalary('2026-12', data, settings);
   assert.equal(plain.gross, 8 * 10 * 1.25 + 8 * 10 * 1.5);
   assert.equal(plain.holidayHours, 16);
+  assert.equal(plain.weekdayHours + plain.weekendHours + plain.holidayHours, plain.totalHours);
+  assert.equal(plain.weekdayHours, 0);
+  assert.equal(plain.weekendHours, 0);
   const doubled = salary.calculateSalary('2026-12', data, { ...settings, holidayRate: 2 });
   assert.equal(doubled.gross, 8 * 10 * 2 * 1.25 + 8 * 10 * 2);
   const off = salary.calculateSalary('2026-12', data, { ...settings, holidayRate: 2, useHolidays: false });
@@ -69,4 +74,12 @@ test('bad inputs never produce negative or infinite pay', () => {
   assert.equal(result.hourlyRate, 0);
   assert.equal(result.totalHours, 24);
   assert.equal(result.days.length, 28);
+});
+
+test('days off are days logged as 0 h; blank days are not entered', () => {
+  const result = salary.calculateSalary('2026-09', { hours: { 1: '8', 2: '0', 3: '', 4: '8' }, shifts: { 5: '0' } }, { salary: 1000, fixedBaseHours: 100 });
+  assert.equal(result.daysWorked, 2);
+  assert.equal(result.daysOff, 2); // day 2 (0 h) and day 5 (Off shift)
+  assert.equal(result.daysUnlogged, 26);
+  assert.equal(result.daysWorked + result.daysOff + result.daysUnlogged, 30);
 });

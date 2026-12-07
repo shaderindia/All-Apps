@@ -30,6 +30,7 @@
       const result = window.ShaderSalary.calculateSalary(monthKey, getLoggedHours(), getSalarySettings());
       const { weekdayHours, weekendHours, holidayHours, nightHours, cShiftHours, daysWorked, gross: grossSalary } = result;
       const daysInMonth = result.days.length;
+      const loggedHours = getLoggedHours();
       const dailyData = result.days.map(({ day, hours, weekend, holiday, pay }) => {
         const date = new Date(year, month - 1, day);
         const shiftSelect = find(`shift-${day}`);
@@ -39,11 +40,12 @@
           weekday: date.toLocaleDateString('en-GB', { weekday: 'long' }),
           shift: shiftSelect?.value ? shiftSelect.options[shiftSelect.selectedIndex]?.text : '',
           dayType: holiday ? 'Holiday' : (weekend ? 'Weekend' : 'Weekday'),
-          holiday, hours, dailyPay: pay
+          holiday, hours, dailyPay: pay,
+          logged: hours > 0 || String(loggedHours.hours[day] ?? '') !== '' || loggedHours.shifts[day] === '0'
         };
       });
 
-      const totalHours = weekdayHours + weekendHours;
+      const totalHours = result.totalHours;
       const monthName = new Date(year, month - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
       const generatedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       const cell = (value, style = 0) => ({ value, style });
@@ -67,16 +69,17 @@
         ['Pay Multipliers', 'C Shift Rate', cShiftRate, 'x', 7],                                     // C11
         ['Pay Multipliers', 'Public Holiday Rate', holidayRate, 'x', 7],                             // C12
         ['Attendance', 'Total Hours Worked', result.totalHours, 'hours', 7, `SUM(${logRange('F')})`], // C13
-        ['Attendance', 'Weekday Hours', weekdayHours, 'hours', 7, 'C13-C15'],                        // C14
-        ['Attendance', 'Weekend Hours', weekendHours, 'hours', 7, `SUMIF(${logRange('C')},"Saturday",${logRange('F')})+SUMIF(${logRange('C')},"Sunday",${logRange('F')})`], // C15
+        ['Attendance', 'Weekday Hours', weekdayHours, 'hours', 7, 'C13-C15-C16'],                    // C14
+        ['Attendance', 'Weekend Hours', weekendHours, 'hours', 7, `SUMIF(${logRange('E')},"Weekend",${logRange('F')})`], // C15
         ['Attendance', 'Public Holiday Hours', holidayHours, 'hours', 7, `SUMIF(${logRange('E')},"Holiday",${logRange('F')})`], // C16
         ['Attendance', 'Night Shift Hours', nightHours, 'hours', 7, `SUMIF(${logRange('D')},"Night Shift",${logRange('F')})`], // C17
         ['Attendance', 'C Shift Hours', cShiftHours, 'hours', 7, `SUMIF(${logRange('D')},"C",${logRange('F')})`], // C18
         ['Attendance', 'Days Worked', daysWorked, 'days', 7, `COUNTIF(${logRange('F')},">0")`],      // C19
-        ['Attendance', 'Days Off', daysInMonth - daysWorked, 'days', 7, `${daysInMonth}-C19`],       // C20
-        ['Compensation', 'Total Gross Salary', grossSalary, 'RON', 6, `SUM(${logRange('G')})`],      // C21
-        ['Currency', 'RON to INR Rate', exchangeRate, 'INR per RON', 7],                             // C22
-        ['Currency', 'Converted Value', grossSalary * exchangeRate, 'INR', 6, 'C21*C22']             // C23
+        ['Attendance', 'Days Off (logged 0 h)', result.daysOff, 'days', 7, `COUNTIF(${logRange('F')},0)`], // C20
+        ['Attendance', 'Days Not Entered', result.daysUnlogged, 'days', 7, `${daysInMonth}-C19-C20`],  // C21
+        ['Compensation', 'Total Gross Salary', grossSalary, 'RON', 6, `SUM(${logRange('G')})`],      // C22
+        ['Currency', 'RON to INR Rate', exchangeRate, 'INR per RON', 7],                             // C23
+        ['Currency', 'Converted Value', grossSalary * exchangeRate, 'INR', 6, 'C22*C23']             // C24
       ];
       summaryEntries.forEach(([category, metric, value, unit, style, formula]) => {
         rows.push([cell(category, 4), cell(metric, 5), formula ? formulaCell(value, style, formula) : cell(value, style), cell(unit, 8)]);
@@ -106,7 +109,7 @@
         const excelRow = index + 2;
         dataRows.push([
           cell(item.day, 7), cell(item.dateSerial, 19), cell(item.weekday, 9), cell(item.shift, 9), cell(item.dayType, 9),
-          cell(item.hours, 10),
+          item.logged ? cell(item.hours, 10) : cell('', 10),
           formulaCell(item.dailyPay, 11, `F${excelRow}*Summary!$C$8*IF(E${excelRow}="Holiday",MAX(Summary!$C$12,IF(OR(C${excelRow}="Saturday",C${excelRow}="Sunday"),Summary!$C$9,1)),IF(E${excelRow}="Weekend",Summary!$C$9,1))*IF(D${excelRow}="Night Shift",Summary!$C$10,1)*IF(D${excelRow}="C",Summary!$C$11,1)`),
           cell(item.holiday, 9)
         ]);

@@ -91,8 +91,10 @@
   function shiftTimes(rawHours, shift, starts) {
     if (rawHours === undefined || rawHours === null || rawHours === '') return null;
     const hours = Number(rawHours);
-    if (String(rawHours) === '0' || shift === '0') return { off: true };
+    // The logged hours decide, like on the Salary page: 8 h with a stale "Off" shift is a worked day.
+    if (hours === 0 && String(rawHours).trim() !== '') return { off: true };
     if (!Number.isFinite(hours) || hours <= 0) return null;
+    if (shift === '0') shift = '';
     const safeHours = Math.min(hours, 24);
     const startTime = normalizeShiftStarts(starts)[startKeyForShift(safeHours, shift)];
     return { in: startTime, out: addHours(startTime, safeHours), hours: safeHours };

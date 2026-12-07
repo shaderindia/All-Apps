@@ -46,7 +46,8 @@ test('In/Out times always span the logged hours, per shift', () => {
   assert.deepEqual(t('7.5', ''), { in: '09:00', out: '16:30', hours: 7.5 });
   assert.deepEqual(t('12', ''), { in: '07:00', out: '19:00', hours: 12 });
   assert.deepEqual(t('0', ''), { off: true });
-  assert.deepEqual(t('8', '0'), { off: true });
+  assert.deepEqual(t('8', '0'), { in: '09:00', out: '17:00', hours: 8 }); // stale Off shift, hours win
+  assert.deepEqual(t('0', 'Day'), { off: true });
   assert.equal(t('', 'Day'), null);
   assert.equal(t('abc', ''), null);
   assert.deepEqual(t('9', 'Night', { night: '20:30' }), { in: '20:30', out: '05:30', hours: 9 });

@@ -207,12 +207,26 @@
       : state.saved.has(state.month) ? 'This month is saved in this browser.' : 'Save this month to keep your work log in this browser.';
     setSaveBadge(isDirty ? 'unsaved' : 'saved');
   }
+  /* Same split as the Salary page: holiday hours are taken out of weekday/weekend hours. */
+  function totalsWithHolidays(month, data) {
+    const totals = math.calculateHours(month, data);
+    totals.holidayHours = 0;
+    for (let day = 1; day <= math.getMonthDays(month); day++) {
+      const hours = Number(data.hours?.[day]) || 0;
+      if (hours <= 0 || !holidayFor(month, day)) continue;
+      const weekday = math.dayOfWeek(month, day);
+      totals[weekday === 0 || weekday === 6 ? 'weekendHours' : 'weekdayHours'] -= hours;
+      totals.holidayHours += hours;
+    }
+    return totals;
+  }
+
   function recalculateHours() {
     if (!state.month) return;
-    const totals = math.calculateHours(state.month, collectMonthData());
+    const totals = totalsWithHolidays(state.month, collectMonthData());
     $('#summary-hours').textContent = `${formatNumber(totals.totalHours)} hrs`;
     $('#summary-days').textContent = dayLabel(totals.daysWorked);
-    for (const [id, value] of Object.entries({ 'weekday-hours': totals.weekdayHours, 'weekend-hours': totals.weekendHours, 'night-hours': totals.nightHours, 'c-shift-hours': totals.cShiftHours, 'ot-hours': totals.overtimeHours, 'average-hours': totals.averageHours })) {
+    for (const [id, value] of Object.entries({ 'weekday-hours': totals.weekdayHours, 'weekend-hours': totals.weekendHours, 'holiday-hours': totals.holidayHours, 'night-hours': totals.nightHours, 'c-shift-hours': totals.cShiftHours, 'ot-hours': totals.overtimeHours, 'average-hours': totals.averageHours })) {
       $(`#${id}`).textContent = `${formatNumber(value, 2)} hrs`;
     }
 
@@ -254,7 +268,7 @@
     const shiftSelect = $(`#shift-${day}`);
     const hours = parseFloat(hoursSelect?.value) || 0;
     const shift = shiftSelect?.value || '';
-    const isOff = (hoursSelect?.value === '0' || shift === '0');
+    const isOff = hours === 0 && (hoursSelect?.value === '0' || shift === '0');
 
     // Cards view
     const card = $(`#card-day-${day}`);
@@ -480,7 +494,7 @@
     showToast('Hours cleared. Save this month to update its saved log.');
   }
   function generateReportHTML() {
-    const data = collectMonthData(), totals = math.calculateHours(state.month, data);
+    const data = collectMonthData(), totals = totalsWithHolidays(state.month, data);
     const employee = escapeHTML(data.employeeName || 'Not entered'), company = escapeHTML(data.companyName || 'Work Hours');
     const [year, month] = state.month.split('-').map(Number);
     const left = [], right = [], days = math.getMonthDays(state.month);
@@ -496,7 +510,7 @@
     return `<div class="report-watermark">${company}</div><div>
       <div class="report-company-name">${company}</div>
       <div class="report-header"><h2>Monthly Hours Report</h2><p>${monthLabel(state.month)} · Generated ${new Date().toLocaleDateString('en-GB')}</p></div>
-      <div class="report-details"><div><p><strong>Employee:</strong> ${employee}</p><p><strong>Total hours:</strong> ${formatNumber(totals.totalHours)} h</p><p><strong>Weekdays:</strong> ${formatNumber(totals.weekdayHours)} h</p><p><strong>Weekends:</strong> ${formatNumber(totals.weekendHours)} h</p><p><strong>Average per working day:</strong> ${formatNumber(totals.averageHours, 2)} h</p></div>
+      <div class="report-details"><div><p><strong>Employee:</strong> ${employee}</p><p><strong>Total hours:</strong> ${formatNumber(totals.totalHours)} h</p><p><strong>Weekdays:</strong> ${formatNumber(totals.weekdayHours)} h</p><p><strong>Weekends:</strong> ${formatNumber(totals.weekendHours)} h</p>${totals.holidayHours ? `<p><strong>Public holidays:</strong> ${formatNumber(totals.holidayHours)} h</p>` : ''}<p><strong>Average per working day:</strong> ${formatNumber(totals.averageHours, 2)} h</p></div>
       <div><p><strong>Days worked:</strong> ${totals.daysWorked}</p><p><strong>Days off:</strong> ${totals.daysOff} · <strong>Not entered:</strong> ${totals.daysUnlogged}</p><p><strong>Night shift:</strong> ${formatNumber(totals.nightHours)} h</p><p><strong>C shift:</strong> ${formatNumber(totals.cShiftHours)} h</p><p><strong>OT:</strong> ${formatNumber(totals.overtimeHours)} h</p></div></div>
       <p class="report-explanation">Shift subtotals are included in total hours. Every hour is counted once. A dash means hours have not been entered.</p>
       <div class="report-table-title">Daily Work Log</div><div class="report-table-container">${table(left)}${table(right)}</div>
@@ -733,6 +747,10 @@
       if (select.matches('.shift-select')) {
         const preset = math.defaultHoursForShift(select.value);
         if (preset !== null) $(`#hours-${select.dataset.day}`).value = preset;
+      }
+      if (select.matches('.hours-select')) {
+        const shiftSelect = $(`#shift-${select.dataset.day}`);
+        if (shiftSelect?.value === '0' && (parseFloat(select.value) || 0) > 0) shiftSelect.value = '';
       }
       if (select.matches('.hours-select,.shift-select')) {
         updateCardState(select.dataset.day);

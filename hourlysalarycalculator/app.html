@@ -350,8 +350,8 @@
     }
 </style>
   <link rel="stylesheet" href="salary-report.css?v=20260903b"/>
-  <script src="salary-math.js?v=20261119"></script>
-  <script defer src="salary-report.js?v=20261207"></script>
+  <script src="salary-math.js?v=20261207"></script>
+  <script defer src="salary-report.js?v=20261207b"></script>
   <style id="report-print-page" media="print">@page { size: A4 portrait; margin: 0; }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Advanced Hourly Salary Calculator | Excel & PDF Reports - SHADER7</title>
@@ -1759,7 +1759,7 @@
       const shiftSelect = $(`#shift-${day}`);
       const hours = parseFloat(hoursSelect?.value) || 0;
       const shift = shiftSelect?.value || '';
-      const isOff = (hoursSelect?.value === '0' || shift === '0');
+      const isOff = hours === 0 && (hoursSelect?.value === '0' || shift === '0');
 
       // Card Mode Styling
       const card = $(`#card-day-${day}`);
@@ -1831,6 +1831,9 @@
 
     function bindCalendarEvents() { 
       $$('.hours-select').forEach(select => select.addEventListener('change', () => {
+        // Entering hours on a day marked "Off" would pay the day while it still says Off everywhere else.
+        const shiftSelect = $(`#shift-${select.dataset.day}`);
+        if (shiftSelect?.value === '0' && (parseFloat(select.value) || 0) > 0) shiftSelect.value = '';
         updateCardState(select.dataset.day);
         recalculateSalary();
         scheduleAutoSave();
@@ -2251,7 +2254,7 @@
         if (day <= splitDay) leftRows.push(row); else rightRows.push(row);
       });
 
-      const totalHours = totalWeekdayHours + totalWeekendHours;
+      const totalHours = result.totalHours;
       const totalSalaryINR = totalSalaryRON * exchangeRate;
       const now = new Date();
       const generatedTimestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -2268,12 +2271,12 @@
       <p><strong>Base Salary:</strong> ${formatNumber(salary)} RON</p>
       <p><strong>Fixed Base Hours:</strong> ${formatNumber(fixedBaseHours, fixedBaseHours % 1 ? 1 : 0)} hrs</p>
       <p><strong>Standard Hourly Rate:</strong> ${formatNumber(hourlyRate)} RON/hr</p>
-      <p><strong>Multipliers:</strong> Weekend: ${weekendRate}x | Night: ${nightRate}x | C Shift: ${cShiftRate}x | Holiday: ${holidayRate}x</p>
+      <p><strong>Multipliers:</strong> Weekend: ${weekendRate}x | Night: ${nightRate}x | C Shift: ${cShiftRate}x | Holiday: ${useHolidays() ? `${holidayRate}x` : 'off'}</p>
     </div>
     <div>
       <p><strong>Total Hours Worked:</strong> ${formatNumber(totalHours, totalHours % 1 ? 1 : 0)} hrs</p>
       <p><strong>Breakdown:</strong> Weekday: ${formatNumber(totalWeekdayHours, totalWeekdayHours % 1 ? 1 : 0)}h | Weekend: ${formatNumber(totalWeekendHours, totalWeekendHours % 1 ? 1 : 0)}h | Holiday: ${formatNumber(totalHolidayHours, totalHolidayHours % 1 ? 1 : 0)}h | Night: ${formatNumber(totalNightHours, totalNightHours % 1 ? 1 : 0)}h | C shift: ${formatNumber(totalCShiftHours, totalCShiftHours % 1 ? 1 : 0)}h</p>
-      <p><strong>Days Worked:</strong> ${daysWorked} | <strong>Days Off:</strong> ${daysOff}</p>
+      <p><strong>Days Worked:</strong> ${daysWorked} | <strong>Days Off:</strong> ${daysOff} | <strong>Not entered:</strong> ${result.daysUnlogged}</p>
       <p><strong>Total Gross Salary:</strong> <strong>${formatNumber(totalSalaryRON)} RON</strong></p>
       <p><strong>Converted Value (INR):</strong> ${formatNumber(totalSalaryINR)} INR</p>
     </div>
