@@ -196,24 +196,89 @@ h1.brand-sub, .brand-sub { color: var(--accent); font-weight: 700; font-size: 1r
 .theme-toggle-btn:hover { background: rgba(125, 125, 125, 0.1); }
 
 .container {
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "inputs" "visual" "results";
     padding: 1.5rem;
     gap: 1.5rem;
     max-width: 1400px;
     margin: 0 auto;
     width: 100%;
 }
+.panel-inputs { grid-area: inputs; }
+.panel-visual { grid-area: visual; }
+.panel-results { grid-area: results; }
 
+/* Desktop: inputs + results on the left, diagram sticks on the right */
 @media (min-width: 900px) {
     .container {
-        flex-direction: row;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-areas: "inputs visual" "results visual";
+        align-items: start;
     }
-    .panel {
-        flex: 1;
-    }
+    .panel-visual { position: sticky; top: 1rem; }
 }
+
+/* Results header, key tiles, collapsible sections */
+.results-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.results-head h2 { font-size: 1.05rem; font-weight: 800; margin-right: auto; }
+.method-badge {
+    font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 99px;
+    background: rgba(99, 102, 241, 0.14); color: var(--accent); border: 1px solid var(--border-hover);
+}
+.method-badge[hidden] { display: none; }
+.dp-control, .coord-controls label {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer;
+}
+select {
+    background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.3rem 0.5rem; font-family: var(--font); font-weight: 600; font-size: 0.85rem;
+}
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.key-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.key-tile {
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.75rem 0.9rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0;
+}
+.key-tile span { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.key-tile strong { font-family: var(--font-mono); font-size: 1.15rem; color: var(--calculated-glow); overflow-wrap: anywhere; }
+.key-type strong { font-family: var(--font); font-size: 1rem; }
+@media (max-width: 480px) {
+    .key-results { grid-template-columns: 1fr 1fr; }
+    .key-type { grid-column: 1 / -1; }
+}
+details.section { border: 1px solid var(--border); border-radius: var(--radius); background: var(--input-bg); }
+details.section > summary {
+    cursor: pointer; list-style: none; padding: 0.8rem 1rem; font-weight: 700; font-size: 0.9rem;
+    display: flex; align-items: center; gap: 0.55rem; user-select: none;
+}
+details.section > summary::-webkit-details-marker { display: none; }
+details.section > summary::before { content: '\25B8'; color: var(--accent); transition: transform 0.2s; }
+details.section[open] > summary::before { transform: rotate(90deg); }
+details.section > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+details.section > :not(summary) { margin: 0 1rem 1rem; }
+details.section .results-card { background: transparent; border: none; padding: 0; }
+.coord-controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.1rem; align-items: center; }
+.coord-controls input[type="checkbox"] { accent-color: var(--accent); }
+.coord-table { width: calc(100% - 2rem); border-collapse: collapse; font-family: var(--font-mono); font-size: 0.85rem; }
+.coord-table th {
+    text-align: left; color: var(--text-muted); font-family: var(--font); font-weight: 700;
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border);
+}
+.coord-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.coord-table tr:last-child td { border-bottom: none; }
+.coord-table td:first-child { font-weight: 700; color: var(--accent); font-family: var(--font); }
+.coord-table td small { color: var(--text-muted); font-weight: 500; margin-left: 0.3rem; }
+.coord-table td:not(:first-child), .coord-table th:not(:first-child) { text-align: right; }
+.coord-note { font-size: 0.75rem; color: var(--text-muted); line-height: 1.45; }
+.working-list { padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.8rem; font-size: 0.85rem; }
+.working-list li::marker { color: var(--accent); font-weight: 700; }
+.working-list .step-t { font-weight: 700; margin-bottom: 0.2rem; }
+.working-list code { display: block; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); overflow-wrap: anywhere; line-height: 1.5; }
+.working-list code.step-r { color: var(--calculated-glow); font-weight: 700; }
+.empty-note { color: var(--text-muted); font-size: 0.85rem; list-style: none; margin-left: -1.3rem; }
 
 .panel {
     background-color: var(--panel-bg);
@@ -608,9 +673,9 @@ footer a { color: var(--accent); text-decoration: none; }
     </header>
 <figure class="app-banner" aria-hidden="true"><img alt="" decoding="async" height="360" loading="eager" src="/assets/banners/triangle-640.webp" srcset="/assets/banners/triangle-640.webp 640w, /assets/banners/triangle-1280.webp 1280w" sizes="(max-width: 480px) calc(100vw - 32px), 400px" width="640"/></figure>
 
-    <div class="container">
-        <!-- Left Panel: Controls & Inputs -->
-        <div class="panel">
+    <main class="container">
+        <!-- Inputs -->
+        <section class="panel panel-inputs" aria-label="Triangle inputs">
             <div class="toggles">
                 <div class="toggle-group" id="mode-toggle">
                     <input type="radio" id="mode-general" name="mode" value="general" checked>
@@ -664,36 +729,21 @@ footer a { color: var(--accent); text-decoration: none; }
 
             <p class="hint">Enter any 3 values including at least one side (SSS, SAS, ASA, AAS or SSA). Side <b>a</b> is opposite angle <b>A</b>, and so on. Results update as you type; blue fields are calculated.</p>
 
-            <!-- Summary Results Card -->
-            <div class="results-card" id="results-card">
-                <div><span>Altitude to c (h_c)</span> <strong class="altitude-val" id="res-altitude">-</strong></div>
-                <div><span>Median to c (m_c)</span> <strong class="median-val" id="res-median">-</strong></div>
-                <div><span>Segment p (AD)</span> <strong id="res-p">-</strong></div>
-                <div><span>Segment q (DB)</span> <strong id="res-q">-</strong></div>
-                <div><span>Area</span> <strong id="res-area">-</strong></div>
-                <div><span>Perimeter</span> <strong id="res-perimeter">-</strong></div>
-                <div><span>Semi-Perimeter</span> <strong id="res-s">-</strong></div>
-                <div><span>Inradius (r)</span> <strong id="res-inradius">-</strong></div>
-                <div><span>Circumradius (R)</span> <strong id="res-circumradius">-</strong></div>
-                <div class="res-wide"><span>Type</span> <strong id="res-type">-</strong></div>
-            </div>
-
             <div class="actions">
                 <button class="btn-secondary" id="btn-clear" type="button"><i class="fa-solid fa-eraser"></i> Clear All</button>
                 <button class="btn-primary" id="btn-solve" type="button"><i class="fa-solid fa-calculator"></i> Solve Triangle</button>
             </div>
-        </div>
+        </section>
 
-        <!-- Right Panel: Visuals & Outputs -->
-        <div class="panel right-panel">
+        <!-- Diagram -->
+        <section class="panel panel-visual right-panel" aria-label="Triangle diagram">
             <div id="alert-box" class="alert hidden" aria-live="polite"></div>
-            
+
             <div class="canvas-container" id="canvas-wrapper">
                 <span class="placeholder-text" id="canvas-placeholder">Reference layout — enter 3 values to draw your triangle</span>
-                <canvas id="triangle-canvas"></canvas>
+                <canvas id="triangle-canvas" role="img" aria-label="Triangle diagram"></canvas>
             </div>
 
-            <!-- Canvas Display Options -->
             <div class="canvas-options">
                 <div class="canvas-options-left">
                     <label>
@@ -707,8 +757,70 @@ footer a { color: var(--accent); text-decoration: none; }
                 </div>
                 <button class="btn-secondary btn-sm" id="btn-copy-summary" type="button"><i class="fa-regular fa-copy"></i> Copy Summary</button>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <!-- Results -->
+        <section class="panel panel-results" aria-label="Results">
+            <div class="results-head">
+                <h2>Results</h2>
+                <span class="method-badge" id="method-badge" hidden></span>
+                <label class="dp-control">Decimals
+                    <select id="dp-select" aria-label="Decimal places">
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="key-results">
+                <div class="key-tile"><span>Area</span><strong id="res-area">-</strong></div>
+                <div class="key-tile"><span>Perimeter</span><strong id="res-perimeter">-</strong></div>
+                <div class="key-tile key-type"><span>Type</span><strong id="res-type">-</strong></div>
+            </div>
+
+            <details class="section" id="more-results">
+                <summary>More results</summary>
+                <div class="results-card" id="results-card">
+                    <div><span>Altitude to c (h_c)</span> <strong class="altitude-val" id="res-altitude">-</strong></div>
+                    <div><span>Median to c (m_c)</span> <strong class="median-val" id="res-median">-</strong></div>
+                    <div><span>Segment p (AD)</span> <strong id="res-p">-</strong></div>
+                    <div><span>Segment q (DB)</span> <strong id="res-q">-</strong></div>
+                    <div><span>Semi-Perimeter</span> <strong id="res-s">-</strong></div>
+                    <div><span>Inradius (r)</span> <strong id="res-inradius">-</strong></div>
+                    <div><span>Circumradius (R)</span> <strong id="res-circumradius">-</strong></div>
+                </div>
+            </details>
+
+            <details class="section" id="coords-section" open>
+                <summary>Vertex coordinates (X / Y)</summary>
+                <div class="coord-controls">
+                    <label>Origin
+                        <select id="origin-select" aria-label="Origin vertex">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                        </select>
+                    </label>
+                    <label>+X along
+                        <select id="toward-select" aria-label="Edge along positive X"></select>
+                    </label>
+                    <label><input type="checkbox" id="chk-mirror"> Mirror (−Y)</label>
+                </div>
+                <table class="coord-table">
+                    <thead><tr><th>Point</th><th>X</th><th>Y</th></tr></thead>
+                    <tbody id="coord-body"></tbody>
+                </table>
+                <p class="coord-note">D = foot of the altitude on side c, M = midpoint of side c. Coordinates use the same length unit as your sides; the diagram follows the chosen origin and axis.</p>
+                <button class="btn-secondary btn-sm" id="btn-copy-coords" type="button"><i class="fa-regular fa-copy"></i> Copy coordinates</button>
+            </details>
+
+            <details class="section" id="working-section">
+                <summary>Show working</summary>
+                <ol class="working-list" id="working-list"></ol>
+            </details>
+        </section>
+    </main>
 
     <footer>
         <p>&copy; 2026 Universal Triangle Solver • SHADER7 CNC Suite. <a href="../index.html">View CNC Hub</a></p>
@@ -741,6 +853,15 @@ footer a { color: var(--accent); text-decoration: none; }
         const ctx = canvas.getContext('2d');
         const canvasWrapper = document.getElementById('canvas-wrapper');
         const canvasPlaceholder = document.getElementById('canvas-placeholder');
+        const methodBadge = document.getElementById('method-badge');
+        const dpSelect = document.getElementById('dp-select');
+        const originSelect = document.getElementById('origin-select');
+        const towardSelect = document.getElementById('toward-select');
+        const chkMirror = document.getElementById('chk-mirror');
+        const coordBody = document.getElementById('coord-body');
+        const btnCopyCoords = document.getElementById('btn-copy-coords');
+        const workingList = document.getElementById('working-list');
+        const moreResults = document.getElementById('more-results');
 
         // Results Summary DOM
         const res = {
@@ -780,11 +901,24 @@ footer a { color: var(--accent); text-decoration: none; }
         let solutionIndex = 0;
         let lastUserProvidedKeys = new Set();
         let autoTimer = null;
+        let lastExtraInputs = false;
+
+        // Persisted display settings
+        const store = {
+            get(k, d) { try { const v = localStorage.getItem('shader7.triangle.' + k); return v === null ? d : v; } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem('shader7.triangle.' + k, v); } catch (e) { /* storage unavailable */ } }
+        };
+        let decimals = [2, 3, 4].includes(+store.get('dp', 4)) ? +store.get('dp', 4) : 4;
+        let originV = ['A', 'B', 'C'].includes(store.get('origin', 'A')) ? store.get('origin', 'A') : 'A';
+        let towardV = store.get('toward', 'C');
+        if (towardV === originV || !['A', 'B', 'C'].includes(towardV)) towardV = originV === 'C' ? 'A' : 'C';
+        let mirrorY = store.get('mirror', '0') === '1';
+        const SIDE_BETWEEN = { AB: 'c', BA: 'c', AC: 'b', CA: 'b', BC: 'a', CB: 'a' };
 
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
         const rightAngleValue = () => currentUnit === 'deg' ? '90' : (Math.PI / 2).toFixed(6);
         // Show small values with significant digits instead of rounding them to 0.0000
-        const fmtNum = (x, dp = 4) => {
+        const fmtNum = (x, dp = decimals) => {
             if (!isFinite(x)) return '-';
             if (x === 0 || Math.abs(x) >= 1) return x.toFixed(dp);
             return String(+x.toPrecision(dp + 1));
@@ -920,6 +1054,7 @@ footer a { color: var(--accent); text-decoration: none; }
             }
             const r = lastResult;
             const summaryText = `--- Triangle Solution (SHADER7) ---
+Method: ${methodBadge.textContent}
 Sides: a = ${fmtNum(r.a)}, b = ${fmtNum(r.b)}, c = ${fmtNum(r.c)}
 Angles: A = ${angleText(r.A)}, B = ${angleText(r.B)}, C = ${angleText(r.C)}
 Altitude (h_c): ${res.altitude.innerText}
@@ -930,7 +1065,10 @@ Perimeter: ${res.perimeter.innerText}
 Semi-Perimeter: ${res.s.innerText}
 Inradius (r): ${res.inradius.innerText}
 Circumradius (R): ${res.circumradius.innerText}
-Type: ${res.type.innerText}`;
+Type: ${res.type.innerText}
+
+Coordinates (origin ${originV}, +X along ${originV}${towardV}${mirrorY ? ', mirrored' : ''}):
+${coordLines()}`;
 
             copyText(summaryText).then(() => {
                 btnCopySummary.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
@@ -1037,6 +1175,7 @@ Type: ${res.type.innerText}`;
             if (result.error) return fail(result.error);
 
             lastUserProvidedKeys = userProvidedKeys;
+            lastExtraInputs = countTotal > 3;
             lastSolutions = result.solutions;
             solutionIndex = 0;
             applySolution();
@@ -1072,6 +1211,65 @@ Type: ${res.type.innerText}`;
             return true;
         }
 
+        // --- Working (step-by-step) builders: each step renders lazily so unit/decimal changes apply ---
+        const ANG_SUM = () => currentUnit === 'deg' ? '180°' : 'π';
+        // Trim trailing zeros in working lines (10 instead of 10.0000)
+        const fw = x => String(+fmtNum(x));
+        const angF = deg => currentUnit === 'deg' ? `${fw(deg)}°` : `${fw(deg2rad(deg))} rad`;
+
+        function cosAngleStep(K, r) {
+            const k = OPP[K];
+            const [j, l] = SIDES.filter(x => x !== k);
+            return () => [`Law of Cosines → ${K}`,
+                `${K} = arccos((${j}² + ${l}² − ${k}²) / (2·${j}·${l}))`,
+                `= arccos((${fw(r[j])}² + ${fw(r[l])}² − ${fw(r[k])}²) / (2 × ${fw(r[j])} × ${fw(r[l])}))`,
+                `= ${angF(r[K])}`];
+        }
+
+        function sumAngleStep(K, r) {
+            const [J, L] = ANGLES.filter(x => x !== K);
+            return () => [`Angle sum → ${K}`,
+                `${K} = ${ANG_SUM()} − ${J} − ${L}`,
+                `= ${ANG_SUM()} − ${angF(r[J])} − ${angF(r[L])}`,
+                `= ${angF(r[K])}`];
+        }
+
+        function sineSideStep(j, k, r) {
+            const J = OPP[j], K = OPP[k];
+            return () => [`Law of Sines → ${j}`,
+                `${j} = ${k} · sin ${J} / sin ${K}`,
+                `= ${fw(r[k])} × sin ${angF(r[J])} / sin ${angF(r[K])}`,
+                `= ${fw(r[j])}`];
+        }
+
+        function cosSideStep(m, r) {
+            const M = OPP[m];
+            const [j, l] = SIDES.filter(x => x !== m);
+            return () => isRightAngle(r[M])
+                ? [`Pythagoras → ${m}`,
+                    `${m} = √(${j}² + ${l}²)`,
+                    `= √(${fw(r[j])}² + ${fw(r[l])}²)`,
+                    `= ${fw(r[m])}`]
+                : [`Law of Cosines → ${m}`,
+                    `${m} = √(${j}² + ${l}² − 2·${j}·${l}·cos ${M})`,
+                    `= √(${fw(r[j])}² + ${fw(r[l])}² − 2 × ${fw(r[j])} × ${fw(r[l])} × cos ${angF(r[M])})`,
+                    `= ${fw(r[m])}`];
+        }
+
+        // Steps for angles still unknown after the sides are found: arccos for all but the last, angle sum for the last
+        function missingAngleSteps(known, r) {
+            const miss = ANGLES.filter(K => !known.has(K));
+            return miss.map((K, i) => i < miss.length - 1 ? cosAngleStep(K, r) : sumAngleStep(K, r));
+        }
+
+        const METHOD_DESC = {
+            SSS: 'three sides',
+            SAS: 'two sides and the included angle',
+            SSA: 'two sides and a non-included angle',
+            ASA: 'two angles and the included side',
+            AAS: 'two angles and a non-included side'
+        };
+
         function solveTriangle(given) {
             for (const k of ANGLES) {
                 if (given[k] != null && given[k] >= 180) return { error: `${NAMES[k]} must be less than ${angleLimit()}.` };
@@ -1080,6 +1278,7 @@ Type: ${res.type.innerText}`;
             const s = { ...given };
             const knownAngles = ANGLES.filter(k => s[k] != null);
             const angleSum = knownAngles.reduce((t, k) => t + s[k], 0);
+            let derivedAngle = null;
 
             if (knownAngles.length === 3) {
                 if (Math.abs(angleSum - 180) > ANGLE_TOL) {
@@ -1094,20 +1293,27 @@ Type: ${res.type.innerText}`;
                         ? "In a right triangle, angles A and B must each be less than 90°."
                         : "The two angles add up to 180° or more — there is no room for the third angle." };
                 }
-                s[ANGLES.find(k => s[k] == null)] = 180 - angleSum;
+                derivedAngle = ANGLES.find(k => s[k] == null);
+                s[derivedAngle] = 180 - angleSum;
             }
 
+            const knownAngleSet = new Set(ANGLES.filter(k => s[k] != null));
             const knownSides = SIDES.filter(k => s[k] != null);
             const candidates = [];
-            const pushSSS = t => {
+
+            // Build a full solution from three sides and attach how it was reached
+            const addCandidate = (t, method, buildSteps) => {
                 const r = fromSSS(t.a, t.b, t.c);
                 if (r.error) return r;
+                r.method = method;
+                const prefix = derivedAngle ? [sumAngleStep(derivedAngle, r)] : [];
+                r.steps = prefix.concat(buildSteps(r));
                 candidates.push(r);
                 return null;
             };
 
             if (knownSides.length === 3) {
-                const err = pushSSS(s);
+                const err = addCandidate(s, 'SSS', r => missingAngleSteps(knownAngleSet, r));
                 if (err) return err;
             } else if (knownSides.length === 2) {
                 const missing = SIDES.find(k => s[k] == null);
@@ -1118,34 +1324,43 @@ Type: ${res.type.innerText}`;
                     // SAS: Law of Cosines for the third side
                     const t = { ...s };
                     t[missing] = Math.sqrt(Math.max(0, s[k1] ** 2 + s[k2] ** 2 - 2 * s[k1] * s[k2] * cosD(s[included])));
-                    const err = pushSSS(t);
+                    const err = addCandidate(t, 'SAS', r => [cosSideStep(missing, r)].concat(missingAngleSteps(knownAngleSet, r)));
                     if (err) return err;
                 } else {
                     // SSA: Law of Sines, may yield 0, 1 or 2 triangles
                     const xk = s[OPP[k1]] != null ? k1 : (s[OPP[k2]] != null ? k2 : null);
                     if (!xk) return { error: "Not enough information: with two sides, also enter an angle." };
                     const yk = xk === k1 ? k2 : k1;
-                    const X = s[OPP[xk]], x = s[xk], y = s[yk];
+                    const XA = OPP[xk], YA = OPP[yk], ZA = OPP[missing];
+                    const X = s[XA], x = s[xk], y = s[yk];
                     const sinY = y * sinD(X) / x;
 
                     if (sinY > 1 + 1e-9) {
                         if (currentMode === 'right' && xk === 'c') return { error: "The hypotenuse (c) must be longer than the other side." };
-                        return { error: `No triangle exists: side ${yk} is too long for side ${xk} and angle ${OPP[xk]} (sin ${OPP[yk]} would exceed 1).` };
+                        return { error: `No triangle exists: side ${yk} is too long for side ${xk} and angle ${XA} (sin ${YA} would exceed 1).` };
                     }
 
                     const Y1 = asinD(Math.min(1, sinY));
                     const options = [Y1];
                     if (Math.abs(180 - 2 * Y1) > 1e-6) options.push(180 - Y1);
 
-                    for (const Y of options) {
-                        if (X + Y >= 180 - 1e-9) continue;
+                    options.forEach((Y, idx) => {
+                        if (X + Y >= 180 - 1e-9) return;
                         const Z = 180 - X - Y;
                         const t = {};
                         t[xk] = x;
                         t[yk] = y;
                         t[missing] = x * sinD(Z) / sinD(X);
-                        pushSSS(t);
-                    }
+                        addCandidate(t, 'SSA', r => [
+                            () => [`Law of Sines → ${YA}`,
+                                `sin ${YA} = ${yk} · sin ${XA} / ${xk}`,
+                                `= ${fw(r[yk])} × sin ${angF(r[XA])} / ${fw(r[xk])} = ${sinY.toFixed(6)}`,
+                                idx === 0 ? `${YA} = arcsin(${sinY.toFixed(6)}) = ${angF(r[YA])}`
+                                          : `${YA} = ${ANG_SUM()} − arcsin(${sinY.toFixed(6)}) = ${angF(r[YA])}  (2nd solution)`],
+                            sumAngleStep(ZA, r),
+                            sineSideStep(missing, xk, r)
+                        ]);
+                    });
                     if (!candidates.length) return { error: "No triangle exists for these values." };
                 }
             } else if (knownSides.length === 1) {
@@ -1153,7 +1368,9 @@ Type: ${res.type.innerText}`;
                 const k = knownSides[0];
                 const ratio = s[k] / sinD(s[OPP[k]]);
                 const t = { a: ratio * sinD(s.A), b: ratio * sinD(s.B), c: ratio * sinD(s.C) };
-                const err = pushSSS(t);
+                const givenAngles = ANGLES.filter(K => given[K] != null);
+                const method = givenAngles.length === 2 && givenAngles.every(K => K !== OPP[k]) ? 'ASA' : 'AAS';
+                const err = addCandidate(t, method, r => SIDES.filter(j => j !== k).map(j => sineSideStep(j, k, r)));
                 if (err) return err;
             } else {
                 return { error: "Enter at least one side length." };
@@ -1221,17 +1438,135 @@ Type: ${res.type.innerText}`;
             res.inradius.innerText = fmtNum(inradius);
             res.circumradius.innerText = fmtNum(circumradius);
             res.type.innerText = type;
+            renderDetails(result);
         }
 
         function resetSummary() {
             Object.values(res).forEach(el => el.innerText = "-");
+            methodBadge.hidden = true;
+            methodBadge.textContent = '';
+            coordBody.textContent = '';
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 3;
+            td.className = 'coord-empty';
+            td.style.color = 'var(--text-muted)';
+            td.style.fontFamily = 'var(--font)';
+            td.style.fontWeight = '500';
+            td.textContent = 'Solve a triangle to see coordinates.';
+            tr.appendChild(td);
+            coordBody.appendChild(tr);
+            workingList.textContent = '';
+            const li = document.createElement('li');
+            li.className = 'empty-note';
+            li.textContent = 'Solve a triangle to see the steps.';
+            workingList.appendChild(li);
         }
+
+        // --- Coordinate frame: origin vertex at (0,0), chosen edge along +X, third vertex at +Y (or −Y if mirrored) ---
+        function frameFor(r) {
+            const O = originV, P = towardV, Q = ANGLES.find(k => k !== O && k !== P);
+            const lenOP = r[SIDE_BETWEEN[O + P]];
+            const lenOQ = r[SIDE_BETWEEN[O + Q]];
+            const pts = {};
+            pts[O] = { x: 0, y: 0 };
+            pts[P] = { x: lenOP, y: 0 };
+            pts[Q] = { x: lenOQ * cosD(r[O]), y: lenOQ * sinD(r[O]) * (mirrorY ? -1 : 1) };
+            return pts;
+        }
+
+        function auxPoints(f) {
+            const dx = f.B.x - f.A.x, dy = f.B.y - f.A.y;
+            const t = ((f.C.x - f.A.x) * dx + (f.C.y - f.A.y) * dy) / ((dx * dx + dy * dy) || 1);
+            return {
+                D: { x: f.A.x + t * dx, y: f.A.y + t * dy },
+                M: { x: (f.A.x + f.B.x) / 2, y: (f.A.y + f.B.y) / 2 }
+            };
+        }
+
+        // Fixed decimals, no "-0.000"
+        const fmtCoord = v => {
+            const out = v.toFixed(decimals);
+            return /^-0\.?0*$/.test(out) ? out.slice(1) : out;
+        };
+
+        function coordPoints(r) {
+            const f = frameFor(r);
+            const aux = auxPoints(f);
+            return [
+                ['A', f.A, ''], ['B', f.B, ''], ['C', f.C, ''],
+                ['D', aux.D, 'altitude foot'], ['M', aux.M, 'midpoint of c']
+            ];
+        }
+
+        function coordLines() {
+            if (!lastResult) return '';
+            return coordPoints(lastResult).map(([n, pt]) => `${n}: X${fmtCoord(pt.x)} Y${fmtCoord(pt.y)}`).join('\n');
+        }
+
+        function renderCoords(r) {
+            coordBody.textContent = '';
+            coordPoints(r).forEach(([name, pt, note]) => {
+                const tr = document.createElement('tr');
+                const tdN = document.createElement('td');
+                tdN.textContent = name;
+                if (note) {
+                    const sm = document.createElement('small');
+                    sm.textContent = note;
+                    tdN.appendChild(sm);
+                }
+                const tdX = document.createElement('td');
+                tdX.textContent = fmtCoord(pt.x);
+                const tdY = document.createElement('td');
+                tdY.textContent = fmtCoord(pt.y);
+                tr.append(tdN, tdX, tdY);
+                coordBody.appendChild(tr);
+            });
+        }
+
+        function renderWorking(r) {
+            workingList.textContent = '';
+            (r.steps || []).forEach(step => {
+                const [title, ...lines] = step();
+                const li = document.createElement('li');
+                const t = document.createElement('div');
+                t.className = 'step-t';
+                t.textContent = title;
+                li.appendChild(t);
+                lines.forEach((line, i) => {
+                    const code = document.createElement('code');
+                    code.textContent = line;
+                    if (i === lines.length - 1) code.className = 'step-r';
+                    li.appendChild(code);
+                });
+                workingList.appendChild(li);
+            });
+            if (lastExtraInputs) {
+                const li = document.createElement('li');
+                li.className = 'empty-note';
+                li.textContent = 'Extra values you entered were checked against this solution and agree.';
+                workingList.appendChild(li);
+            }
+        }
+
+        function renderDetails(r) {
+            if (r.method) {
+                methodBadge.hidden = false;
+                methodBadge.textContent = (currentMode === 'right' ? 'Right · ' : '') + r.method +
+                    (lastSolutions.length > 1 ? ` · solution ${solutionIndex + 1} of 2` : '');
+                methodBadge.title = `Solved from ${METHOD_DESC[r.method]}` + (lastExtraInputs ? ' (extra inputs verified)' : '');
+            }
+            renderCoords(r);
+            renderWorking(r);
+        }
+
 
         function resetResult() {
             lastResult = null;
             lastSolutions = [];
             solutionIndex = 0;
             lastUserProvidedKeys = new Set();
+            lastExtraInputs = false;
             resetSummary();
             clearCanvas();
         }
@@ -1323,9 +1658,11 @@ Type: ${res.type.innerText}`;
             ctx.save();
             if (ref) ctx.globalAlpha = 0.75;
 
-            const ptA = { x: 0, y: 0 };
-            const ptC = { x: b, y: 0 };
-            const ptB = { x: b - a * cosD(C), y: -a * sinD(C) };
+            // Canvas y grows downward, so flip the math frame's Y
+            const fr = frameFor(vals);
+            const ptA = { x: fr.A.x, y: -fr.A.y };
+            const ptB = { x: fr.B.x, y: -fr.B.y };
+            const ptC = { x: fr.C.x, y: -fr.C.y };
 
             const minX = Math.min(ptA.x, ptB.x, ptC.x);
             const maxX = Math.max(ptA.x, ptB.x, ptC.x);
@@ -1490,6 +1827,27 @@ Type: ${res.type.innerText}`;
                 });
             }
 
+            // Datum (origin) symbol at the coordinate origin
+            {
+                const o = { A: tA, B: tB, C: tC }[originV];
+                const col = isLight ? '#0f172a' : '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(o.x, o.y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = isLight ? '#ffffff' : '#0b1120';
+                ctx.fill();
+                ctx.lineWidth = 1.4;
+                ctx.strokeStyle = col;
+                ctx.stroke();
+                ctx.fillStyle = col;
+                [[0, Math.PI / 2], [Math.PI, Math.PI * 1.5]].forEach(([s0, s1]) => {
+                    ctx.beginPath();
+                    ctx.moveTo(o.x, o.y);
+                    ctx.arc(o.x, o.y, 7, s0, s1);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+
             // 6. Vertex badges
             const degLabel = val => currentUnit === 'deg' ? `${val.toFixed(1)}°` : `${deg2rad(val).toFixed(3)} rad`;
             const vLabel = (name, val) => ref ? name : `${name}: ${degLabel(val)}`;
@@ -1547,9 +1905,69 @@ Type: ${res.type.innerText}`;
             redraw();
         }
 
+        // --- Display settings: decimals + coordinate frame ---
+        function populateToward() {
+            towardSelect.textContent = '';
+            ANGLES.filter(k => k !== originV).forEach(P => {
+                const opt = document.createElement('option');
+                opt.value = P;
+                opt.textContent = `${originV}→${P} (side ${SIDE_BETWEEN[originV + P]})`;
+                towardSelect.appendChild(opt);
+            });
+            if (towardV === originV) towardV = ANGLES.find(k => k !== originV);
+            towardSelect.value = towardV;
+        }
+
+        function settingsChanged() {
+            if (lastResult) updateInputsAndSummary(lastResult, lastUserProvidedKeys);
+            redraw();
+        }
+
+        dpSelect.addEventListener('change', () => {
+            decimals = +dpSelect.value;
+            store.set('dp', decimals);
+            settingsChanged();
+        });
+        originSelect.addEventListener('change', () => {
+            originV = originSelect.value;
+            if (towardV === originV) towardV = originV === 'C' ? 'A' : 'C';
+            populateToward();
+            store.set('origin', originV);
+            store.set('toward', towardV);
+            settingsChanged();
+        });
+        towardSelect.addEventListener('change', () => {
+            towardV = towardSelect.value;
+            store.set('toward', towardV);
+            settingsChanged();
+        });
+        chkMirror.addEventListener('change', () => {
+            mirrorY = chkMirror.checked;
+            store.set('mirror', mirrorY ? '1' : '0');
+            settingsChanged();
+        });
+
+        btnCopyCoords.addEventListener('click', () => {
+            if (!lastResult) {
+                showWarning("Solve a triangle first to copy coordinates.");
+                return;
+            }
+            copyText(coordLines()).then(() => {
+                btnCopyCoords.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+                setTimeout(() => btnCopyCoords.innerHTML = '<i class="fa-regular fa-copy"></i> Copy coordinates', 2000);
+            }).catch(() => showWarning("Failed to copy to clipboard."));
+        });
+
         // Initialize UI
+        dpSelect.value = String(decimals);
+        originSelect.value = originV;
+        chkMirror.checked = mirrorY;
+        populateToward();
+        if (window.matchMedia && matchMedia('(min-width: 900px)').matches) moreResults.open = true;
         updateLabels();
+        resetSummary();
         redraw();
+
     </script>
 </body>
 </html>
