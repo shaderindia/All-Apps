@@ -60,5 +60,43 @@
       .format(new Date(Date.UTC(year, month - 1, 1)));
   }
 
-  return { assertMonthKey, clampMonthCount, getMonthSequence, getMonthDays, getMonthRows, formatMonth };
+  /* Default clock-in times per shift. Out is always In + logged hours, so the two never disagree. */
+  const DEFAULT_SHIFT_STARTS = Object.freeze({ standard: '09:00', day: '07:00', night: '19:00', A: '06:00', B: '14:00', C: '22:00' });
+  const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+  function normalizeShiftStarts(starts = {}) {
+    const result = {};
+    for (const [key, fallback] of Object.entries(DEFAULT_SHIFT_STARTS)) {
+      result[key] = TIME.test(starts?.[key] || '') ? starts[key] : fallback;
+    }
+    return result;
+  }
+
+  function startKeyForShift(hours, shift) {
+    const value = String(shift || '');
+    if (value === 'Night') return 'night';
+    if (value === 'Day' || value === '12') return 'day';
+    if (value === 'A' || value === 'B' || value === 'C') return value;
+    if (value === '8') return 'standard';
+    return hours === 12 ? 'day' : 'standard'; // no shift, OT or anything else
+  }
+
+  function addHours(time, hours) {
+    const [h, m] = time.split(':').map(Number);
+    const total = ((h * 60 + m + Math.round(hours * 60)) % 1440 + 1440) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  }
+
+  /* Returns { in, out, hours } for a logged day, { off: true } for a day off, or null when nothing is logged. */
+  function shiftTimes(rawHours, shift, starts) {
+    if (rawHours === undefined || rawHours === null || rawHours === '') return null;
+    const hours = Number(rawHours);
+    if (String(rawHours) === '0' || shift === '0') return { off: true };
+    if (!Number.isFinite(hours) || hours <= 0) return null;
+    const safeHours = Math.min(hours, 24);
+    const startTime = normalizeShiftStarts(starts)[startKeyForShift(safeHours, shift)];
+    return { in: startTime, out: addHours(startTime, safeHours), hours: safeHours };
+  }
+
+  return { assertMonthKey, clampMonthCount, getMonthSequence, getMonthDays, getMonthRows, formatMonth, DEFAULT_SHIFT_STARTS, normalizeShiftStarts, shiftTimes };
 });

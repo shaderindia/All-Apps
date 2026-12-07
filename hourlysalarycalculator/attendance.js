@@ -73,6 +73,30 @@
       toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 3200);
     }
 
+    const TIMES_KEY = 'shader7_attendance_times_v1';
+    const startInputs = { standard: 'start-standard', day: 'start-day', night: 'start-night', A: 'start-a', B: 'start-b', C: 'start-c' };
+    let shiftStarts = core.normalizeShiftStarts();
+    let fillTimes = true;
+
+    function readTimeSettings() {
+      const starts = {};
+      for (const [key, id] of Object.entries(startInputs)) starts[key] = $(id)?.value;
+      shiftStarts = core.normalizeShiftStarts(starts);
+      fillTimes = $('fill-times')?.checked !== false;
+      $('shift-start-grid')?.toggleAttribute('hidden', !fillTimes);
+      try { store.setItem(TIMES_KEY, JSON.stringify({ fill: fillTimes, starts: shiftStarts })); } catch {}
+    }
+
+    function restoreTimeSettings() {
+      let saved = null;
+      try { saved = JSON.parse(store.getItem(TIMES_KEY) || 'null'); } catch {}
+      shiftStarts = core.normalizeShiftStarts(saved?.starts);
+      fillTimes = saved?.fill !== false;
+      for (const [key, id] of Object.entries(startInputs)) if ($(id)) $(id).value = shiftStarts[key];
+      if ($('fill-times')) $('fill-times').checked = fillTimes;
+      $('shift-start-grid')?.toggleAttribute('hidden', !fillTimes);
+    }
+
     function makeMonthPanel(monthKey) {
       const sharedData = getSharedHoursForMonth(monthKey);
       const rows = core.getMonthRows(monthKey).map(row => {
@@ -85,30 +109,18 @@
         let hoursText = '';
         let initial = '';
 
-        if (!row.empty && sharedData && sharedData.hours) {
+        if (!row.empty && fillTimes && sharedData && sharedData.hours) {
           const dayHours = sharedData.hours[row.day];
           const dayShift = (sharedData.shifts && sharedData.shifts[row.day]) || '';
-
-          if (dayHours !== undefined && dayHours !== '') {
-            const num = parseFloat(dayHours);
-            if (dayHours === '0' || dayShift === '0') {
-              hoursText = '0';
-              inTime = 'OFF';
-              outTime = 'OFF';
-            } else if (num > 0) {
-              hoursText = `${dayHours}`;
-              const shiftLower = String(dayShift).toLowerCase();
-              if (shiftLower === 'night') {
-                inTime = '22:00';
-                outTime = '06:00';
-              } else if (num === 8 || ['8', 'a', 'b', 'c'].includes(shiftLower)) {
-                inTime = '09:00';
-                outTime = '17:00';
-              } else if (num === 12 || ['12', 'day'].includes(shiftLower)) {
-                inTime = '07:00';
-                outTime = '19:00';
-              }
-            }
+          const times = core.shiftTimes(dayHours, dayShift, shiftStarts);
+          if (times?.off) {
+            hoursText = '0';
+            inTime = 'OFF';
+            outTime = 'OFF';
+          } else if (times) {
+            hoursText = String(times.hours);
+            inTime = times.in;
+            outTime = times.out;
           }
         }
 
@@ -121,6 +133,7 @@
     }
 
     function render() {
+      readTimeSettings();
       if (!hasValidStartMonth()) {
         const advice = $('layout-advice');
         advice.classList.add('warning');
@@ -278,6 +291,11 @@
     $('download-jpg').addEventListener('click', () => exportSheet('jpg'));
     $('print-sheet').addEventListener('click', () => window.print());
     new ResizeObserver(fitPreview).observe(viewport);
+    restoreTimeSettings();
+    $('reset-shift-starts')?.addEventListener('click', () => {
+      for (const [key, id] of Object.entries(startInputs)) $(id).value = core.DEFAULT_SHIFT_STARTS[key];
+      render();
+    });
     render();
   });
 })();

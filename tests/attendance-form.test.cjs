@@ -32,3 +32,23 @@ test('invalid months and page counts are handled safely', () => {
   assert.equal(attendance.clampMonthCount(4), 1);
   assert.equal(attendance.clampMonthCount('3'), 3);
 });
+
+test('In/Out times always span the logged hours, per shift', () => {
+  const core = require('../hourlysalarycalculator/attendance-core.js');
+  const t = (h, s, starts) => core.shiftTimes(h, s, starts);
+  assert.deepEqual(t('8', '8'), { in: '09:00', out: '17:00', hours: 8 });
+  assert.deepEqual(t('12', 'Night'), { in: '19:00', out: '07:00', hours: 12 });
+  assert.deepEqual(t('12', 'Day'), { in: '07:00', out: '19:00', hours: 12 });
+  assert.deepEqual(t('12', 'A'), { in: '06:00', out: '18:00', hours: 12 });
+  assert.deepEqual(t('8', 'B'), { in: '14:00', out: '22:00', hours: 8 });
+  assert.deepEqual(t('8', 'C'), { in: '22:00', out: '06:00', hours: 8 });
+  assert.deepEqual(t('10', 'OT'), { in: '09:00', out: '19:00', hours: 10 });
+  assert.deepEqual(t('7.5', ''), { in: '09:00', out: '16:30', hours: 7.5 });
+  assert.deepEqual(t('12', ''), { in: '07:00', out: '19:00', hours: 12 });
+  assert.deepEqual(t('0', ''), { off: true });
+  assert.deepEqual(t('8', '0'), { off: true });
+  assert.equal(t('', 'Day'), null);
+  assert.equal(t('abc', ''), null);
+  assert.deepEqual(t('9', 'Night', { night: '20:30' }), { in: '20:30', out: '05:30', hours: 9 });
+  assert.deepEqual(t('8', '8', { standard: '25:00' }), { in: '09:00', out: '17:00', hours: 8 });
+});

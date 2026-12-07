@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#355dd1" />
   <link rel="canonical" href="https://www.shader7.com/hourlysalarycalculator/attendance.html" />
   <link rel="stylesheet" href="/css/font-awesome.min.css" />
-  <link rel="stylesheet" href="attendance.css?v=5" />
+  <link rel="stylesheet" href="attendance.css?v=6" />
   <style id="attendance-print-page" media="print">@page { size: A4 landscape; margin: 0; }</style>
   <script defer src="../js/jspdf.umd.min.js"></script>
   <script defer src="../js/html2canvas.min.js"></script>
-  <script defer src="attendance-core.js?v=1"></script>
-  <script defer src="attendance.js?v=4"></script>
+  <script defer src="attendance-core.js?v=2"></script>
+  <script defer src="attendance.js?v=5"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Shader7 Printable Attendance Sheet Maker","url":"https://www.shader7.com/hourlysalarycalculator/attendance.html","applicationCategory":"BusinessApplication","operatingSystem":"All","isAccessibleForFree":true,"description":"Create a blank A4 employee attendance sheet for one, two, or three months and download it as PDF or JPG.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>/* Unified Tool Switcher - Column Layout */
     .tool-header-bar {
@@ -136,7 +136,7 @@
     <section class="builder-card" id="builder" aria-labelledby="builder-title">
       <div class="section-heading">
         <div><p class="eyebrow">Sheet details</p><h2 id="builder-title">Build your A4 form</h2></div>
-        <p>Only the details you enter are printed. Attendance rows stay blank for handwriting.</p>
+        <p>Only the details you enter are printed. Days you logged on the Salary or Hours page are filled in; everything else stays blank for handwriting.</p>
       </div>
       <form class="builder-grid" id="attendance-builder" onsubmit="return false;">
         <label><span class="label-row">Employee name <span class="sync-indicator-pill" title="Shared with the Salary and Hours pages"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Synced</span></span><input id="employee-name" maxlength="80" placeholder="e.g. Jane Doe" autocomplete="name" /></label>
@@ -159,6 +159,19 @@
             <label><input type="radio" name="orientation" value="portrait" /><span><i class="fa-regular fa-file" aria-hidden="true"></i> Portrait</span></label>
             <label><input type="radio" name="orientation" value="landscape" checked /><span><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Landscape</span></label>
           </div>
+        </fieldset>
+        <fieldset class="times-fieldset">
+          <legend>In / Out times</legend>
+          <label class="check-line"><input type="checkbox" id="fill-times" checked /> <span>Fill In / Out from logged hours</span></label>
+          <div class="shift-start-grid" id="shift-start-grid">
+            <label>8h / standard start<input type="time" id="start-standard" value="09:00" /></label>
+            <label>12h Day start<input type="time" id="start-day" value="07:00" /></label>
+            <label>Night start<input type="time" id="start-night" value="19:00" /></label>
+            <label>A shift start<input type="time" id="start-a" value="06:00" /></label>
+            <label>B shift start<input type="time" id="start-b" value="14:00" /></label>
+            <label>C shift start<input type="time" id="start-c" value="22:00" /></label>
+          </div>
+          <p class="times-note">Out = In + the hours you logged, so the times always match the Hours column. Break is left blank.<button type="button" class="link-reset" id="reset-shift-starts">Reset times</button></p>
         </fieldset>
       </form>
       <div class="recommendation" id="layout-advice" role="status"></div>
