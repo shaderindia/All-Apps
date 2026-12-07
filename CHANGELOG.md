@@ -1,5 +1,18 @@
 # Salary Calculator - Changelog
 
+## Version 2.2.1 - December 7, 2026
+
+### Fixed
+- **Data loss:** changing the month within half a second of an edit saved the *new* month's (often empty) calendar over the previous month, wiping its hours. Pending saves now always go to the month on screen and are flushed before switching, closing or backgrounding the tab (salary and Hours Only pages).
+- Hours Only page ignored edits made in the Salary tab until reload (it re-read its own on-screen copy instead of storage).
+- Reloading jumped back to the month in the link instead of the month you chose; the URL now follows the picker. Invalid `?month=` values fall back correctly.
+- Manual RON→INR rate and the auto-update switch are now remembered.
+- Pages no longer crash when browser storage is blocked; they work for the visit and say entries won't be kept.
+- Quick-fill **Clear month** now asks for confirmation.
+- Clearing Fixed Base Hours shows a warning instead of silently showing 0 RON.
+- Excel Daily Log shows a blank shift instead of the word "Shift" for days without one.
+- Script versions bumped so returning visitors get the fixed files.
+
 ## Version 2.2 - November 19, 2026
 
 ### Layout

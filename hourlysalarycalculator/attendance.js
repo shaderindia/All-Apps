@@ -3,6 +3,18 @@
   document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
     const core = window.Shader7Attendance;
+    // localStorage throws when blocked (private modes, strict cookie settings); fall back to memory.
+    const store = (() => {
+      try {
+        const storage = window.localStorage;
+        storage.setItem('__shader7_test', '1');
+        storage.removeItem('__shader7_test');
+        return storage;
+      } catch {
+        const memory = new Map();
+        return { getItem: key => (memory.has(key) ? memory.get(key) : null), setItem: (key, value) => { memory.set(key, String(value)); }, removeItem: key => { memory.delete(key); } };
+      }
+    })();
     const page = $('attendance-page');
     const stage = $('preview-stage');
     const viewport = $('preview-viewport');
@@ -32,13 +44,13 @@
     function getSharedHoursForMonth(monthKey) {
       try {
         let fallback = null;
-        const h = localStorage.getItem(`shader7_hours_v1_${monthKey}`);
+        const h = store.getItem(`shader7_hours_v1_${monthKey}`);
         if (h) {
           const parsed = JSON.parse(h);
           if (parsed && parsed.hours && Object.values(parsed.hours).some(v => v !== '' && v !== null && v !== undefined)) return parsed;
           if (parsed) fallback = parsed;
         }
-        const c = localStorage.getItem(`calendarData_${monthKey}`);
+        const c = store.getItem(`calendarData_${monthKey}`);
         if (c) {
           const parsed = JSON.parse(c);
           if (parsed && parsed.hours && Object.values(parsed.hours).some(v => v !== '' && v !== null && v !== undefined)) return parsed;
@@ -212,9 +224,9 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const queryMonth = urlParams.get('month');
-    const sharedMonth = localStorage.getItem('shader7_active_month');
-    const activeEmp = localStorage.getItem('shader7_active_employee');
-    const activeComp = localStorage.getItem('shader7_active_company');
+    const sharedMonth = store.getItem('shader7_active_month');
+    const activeEmp = store.getItem('shader7_active_employee');
+    const activeComp = store.getItem('shader7_active_company');
 
     if (activeEmp && !$('employee-name').value) $('employee-name').value = activeEmp;
     if (activeComp && !$('company-name').value) $('company-name').value = activeComp;
@@ -230,13 +242,13 @@
 
     $('employee-name').addEventListener('input', () => {
       const val = $('employee-name').value.trim();
-      if (val) localStorage.setItem('shader7_active_employee', val);
-      else localStorage.removeItem('shader7_active_employee');
+      if (val) store.setItem('shader7_active_employee', val);
+      else store.removeItem('shader7_active_employee');
     });
     $('company-name').addEventListener('input', () => {
       const comp = $('company-name').value.trim();
-      if (comp) localStorage.setItem('shader7_active_company', comp);
-      else localStorage.removeItem('shader7_active_company');
+      if (comp) store.setItem('shader7_active_company', comp);
+      else store.removeItem('shader7_active_company');
     });
     $('start-month').addEventListener('change', () => {
       updateToolSwitcherUrls($('start-month').value);

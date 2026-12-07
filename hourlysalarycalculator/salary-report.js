@@ -37,7 +37,7 @@
           day,
           dateSerial: Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86400000),
           weekday: date.toLocaleDateString('en-GB', { weekday: 'long' }),
-          shift: shiftSelect?.options[shiftSelect.selectedIndex]?.text || 'N/A',
+          shift: shiftSelect?.value ? shiftSelect.options[shiftSelect.selectedIndex]?.text : '',
           dayType: holiday ? 'Holiday' : (weekend ? 'Weekend' : 'Weekday'),
           holiday, hours, dailyPay: pay
         };

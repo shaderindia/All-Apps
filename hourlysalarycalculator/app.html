@@ -351,7 +351,7 @@
 </style>
   <link rel="stylesheet" href="salary-report.css?v=20260903b"/>
   <script src="salary-math.js?v=20261119"></script>
-  <script defer src="salary-report.js?v=20261119"></script>
+  <script defer src="salary-report.js?v=20261207"></script>
   <style id="report-print-page" media="print">@page { size: A4 portrait; margin: 0; }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Advanced Hourly Salary Calculator | Excel & PDF Reports - SHADER7</title>
@@ -1394,11 +1394,30 @@
 
   <script>
     'use strict';
+    // localStorage throws when it is blocked (private modes, strict cookie settings, some embeds).
+    // Fall back to memory so the calculator still works for the visit.
+    const store = (() => {
+      try {
+        const storage = window.localStorage;
+        storage.setItem('__shader7_test', '1');
+        storage.removeItem('__shader7_test');
+        return storage;
+      } catch (error) {
+        const memory = new Map();
+        return {
+          unavailable: true,
+          getItem: key => (memory.has(key) ? memory.get(key) : null),
+          setItem: (key, value) => { memory.set(key, String(value)); },
+          removeItem: key => { memory.delete(key); }
+        };
+      }
+    })();
+    const isMonthKey = value => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
     const state = { 
       exchangeRates: {}, 
       availableCurrencies: {}, 
       autoUpdateRate: true, 
-      calendarView: localStorage.getItem('salary_calendar_view') || (window.innerWidth <= 768 ? 'cards' : 'table'),
+      calendarView: store.getItem('salary_calendar_view') || (window.innerWidth <= 768 ? 'cards' : 'table'),
       lastSalary: { hourlyRate: 0, totalWeekdayHours: 0, totalWeekendHours: 0, totalNightHours: 0, totalCShiftHours: 0, totalHours: 0, calculatedSalary: 0, salaryInINR: 0 } 
     };
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -1408,7 +1427,7 @@
     function formatNumber(value, decimals = 2) { return Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }); }
     function showToast(message) { const toast = $('#toast'); toast.textContent = message; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 2600); }
     function updateDate() { $('#copyright-year').textContent = new Date().getFullYear(); }
-    function updateEmployeeInfo() { const employeeName = $('#employee-name-input').value.trim(); const companyName = $('#company-name').value.trim(); if (employeeName) localStorage.setItem('shader7_active_employee', employeeName); if (companyName) localStorage.setItem('shader7_active_company', companyName); $('#employee-info-display').textContent = employeeName && companyName ? `${employeeName} · ${companyName}` : employeeName || companyName || 'Add your name'; }
+    function updateEmployeeInfo() { const employeeName = $('#employee-name-input').value.trim(); const companyName = $('#company-name').value.trim(); if (employeeName) store.setItem('shader7_active_employee', employeeName); if (companyName) store.setItem('shader7_active_company', companyName); $('#employee-info-display').textContent = employeeName && companyName ? `${employeeName} · ${companyName}` : employeeName || companyName || 'Add your name'; }
     function getDateSuffix(day) { if (day > 3 && day < 21) return 'th'; return ['th', 'st', 'nd', 'rd'][day % 10] || 'th'; }
     function getMonthKey() { return $('#month-year-picker').value || null; }
     function useHolidays() { return $('#use-holidays')?.checked !== false; }
@@ -1450,7 +1469,7 @@
       if (state.calendarView === viewMode) return;
       const currentData = collectMonthData();
       state.calendarView = viewMode;
-      localStorage.setItem('salary_calendar_view', viewMode);
+      store.setItem('salary_calendar_view', viewMode);
       $('#view-cards-btn')?.classList.toggle('active', viewMode === 'cards');
       $('#view-table-btn')?.classList.toggle('active', viewMode === 'table');
       renderCalendarMarkup();
@@ -1549,8 +1568,11 @@
     }
 
     function generateCalendarAndLoadData() {
+      flushAutoSave();
       const monthYearValue = getMonthKey();
+      if (monthYearValue) updateUrlMonth(monthYearValue);
       if (!monthYearValue) {
+        state.loadedMonth = null;
         $('#calendar-container').innerHTML = '<p class="subtle" style="padding:16px;text-align:center;">Please select a month and year to generate the calendar.</p>';
         recalculateSalary();
         return;
@@ -1560,6 +1582,15 @@
     }
 
     let autoSaveTimer = null;
+
+    function updateUrlMonth(monthKey) {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('month') === monthKey) return;
+        url.searchParams.set('month', monthKey);
+        history.replaceState(history.state, '', url);
+      } catch (e) {}
+    }
     
     function updateToolSwitcherUrls(monthKey) {
       if (!monthKey) return;
@@ -1583,10 +1614,10 @@
           employeeName: data.employeeName || '',
           companyName: data.companyName || ''
         };
-        localStorage.setItem(`shader7_hours_v1_${monthKey}`, JSON.stringify(hoursSchema));
-        localStorage.setItem('shader7_active_month', monthKey);
-        if (data.employeeName) localStorage.setItem('shader7_active_employee', data.employeeName);
-        if (data.companyName) localStorage.setItem('shader7_active_company', data.companyName);
+        store.setItem(`shader7_hours_v1_${monthKey}`, JSON.stringify(hoursSchema));
+        store.setItem('shader7_active_month', monthKey);
+        if (data.employeeName) store.setItem('shader7_active_employee', data.employeeName);
+        if (data.companyName) store.setItem('shader7_active_company', data.companyName);
       } catch (e) {
         console.error('Shared sync error:', e);
       }
@@ -1607,23 +1638,43 @@
       }
     }
 
+    let pendingSaveMonth = null;
+
+    function persistMonth(monthKey) {
+      try {
+        const data = collectMonthData();
+        store.setItem(`calendarData_${monthKey}`, JSON.stringify(data));
+        syncSharedMonthData(monthKey, data);
+        updateToolSwitcherUrls(monthKey);
+        setSaveBadge('saved');
+        return true;
+      } catch (e) {
+        console.error(e);
+        setSaveBadge('unsaved');
+        return false;
+      }
+    }
+
+    // The calendar on screen always belongs to state.loadedMonth, so a pending save must be
+    // written under that month — never under whatever month the picker shows by the time it fires.
     function scheduleAutoSave() {
-      const monthKey = getMonthKey();
+      const monthKey = state.loadedMonth;
       if (!monthKey) return;
       setSaveBadge('saving');
       clearTimeout(autoSaveTimer);
+      pendingSaveMonth = monthKey;
       autoSaveTimer = setTimeout(() => {
-        try {
-          const data = collectMonthData();
-          localStorage.setItem(`calendarData_${monthKey}`, JSON.stringify(data));
-          syncSharedMonthData(monthKey, data);
-          updateToolSwitcherUrls(monthKey);
-          setSaveBadge('saved');
-        } catch (e) {
-          console.error(e);
-          setSaveBadge('unsaved');
-        }
+        pendingSaveMonth = null;
+        persistMonth(monthKey);
       }, 500);
+    }
+
+    function flushAutoSave() {
+      if (!pendingSaveMonth) return;
+      clearTimeout(autoSaveTimer);
+      const monthKey = pendingSaveMonth;
+      pendingSaveMonth = null;
+      persistMonth(monthKey);
     }
 
     function applyQuickFill(action) {
@@ -1800,8 +1851,9 @@
       if (!monthKey) return showToast('Please select a month and year first.'); 
       try { 
         clearTimeout(autoSaveTimer);
+        pendingSaveMonth = null;
         const data = collectMonthData();
-        localStorage.setItem(`calendarData_${monthKey}`, JSON.stringify(data)); 
+        store.setItem(`calendarData_${monthKey}`, JSON.stringify(data)); 
         syncSharedMonthData(monthKey, data);
         updateToolSwitcherUrls(monthKey);
         setSaveBadge('saved');
@@ -1816,15 +1868,16 @@
     function loadMonthData() {
       const monthKey = getMonthKey();
       if (!monthKey) return;
+      state.loadedMonth = monthKey;
       updateToolSwitcherUrls(monthKey);
-      let storedData = localStorage.getItem(`calendarData_${monthKey}`);
+      let storedData = store.getItem(`calendarData_${monthKey}`);
       let monthData = null;
       if (storedData) {
         try { monthData = JSON.parse(storedData); } catch (e) {}
       }
       // If no calendarData or hours is empty, check shared hours-only data
       if (!monthData || !monthData.hours || Object.keys(monthData.hours).length === 0) {
-        const hoursStored = localStorage.getItem(`shader7_hours_v1_${monthKey}`);
+        const hoursStored = store.getItem(`shader7_hours_v1_${monthKey}`);
         if (hoursStored) {
           try {
             const parsed = JSON.parse(hoursStored);
@@ -1840,8 +1893,8 @@
       }
 
       // Check active employee/company fallback if saved record is empty
-      const activeEmp = localStorage.getItem('shader7_active_employee') || '';
-      const activeComp = localStorage.getItem('shader7_active_company') || '';
+      const activeEmp = store.getItem('shader7_active_employee') || '';
+      const activeComp = store.getItem('shader7_active_company') || '';
       const fallbackEmp = activeEmp || $('#employee-name-input').value.trim();
       const fallbackComp = activeComp || $('#company-name').value.trim();
 
@@ -1912,8 +1965,9 @@
       if (monthKey) {
         try {
           clearTimeout(autoSaveTimer);
+          pendingSaveMonth = null;
           const data = collectMonthData();
-          localStorage.setItem(`calendarData_${monthKey}`, JSON.stringify(data));
+          store.setItem(`calendarData_${monthKey}`, JSON.stringify(data));
           syncSharedMonthData(monthKey, data);
         } catch (e) { console.error(e); }
       }
@@ -1941,8 +1995,11 @@
       const shouldWarn = salary <= 0 && totalHours > 0;
       salaryInput.classList.toggle('input-error', shouldWarn);
       salaryInput.setAttribute('aria-invalid', shouldWarn ? 'true' : 'false');
+      const baseHoursMissing = (parseFloat($('#fixedBaseHours').value) || 0) <= 0 && totalHours > 0;
       salaryWarning?.classList.toggle('is-visible', shouldWarn);
-      salaryAlert?.classList.toggle('is-visible', shouldWarn);
+      const alertText = salaryAlert?.querySelector('span');
+      if (alertText) alertText.textContent = shouldWarn ? 'Enter your base salary to see your pay.' : 'Enter your fixed base hours (or press Auto) to see your pay.';
+      salaryAlert?.classList.toggle('is-visible', shouldWarn || baseHoursMissing);
     }
 
     function recalculateSalary() {
@@ -2115,7 +2172,22 @@
     }
     function convertCurrency() { const amount = parseFloat($('#amount-input').value) || 0; const fromCurrency = $('#from-currency-select').value; const toCurrency = $('#to-currency-select').value; const resultElement = $('#conversion-result'); if (!amount || !state.exchangeRates[fromCurrency] || !state.exchangeRates[toCurrency]) { resultElement.textContent = 'Enter amount and select currencies.'; return; } const amountInEUR = amount / state.exchangeRates[fromCurrency]; const convertedAmount = amountInEUR * state.exchangeRates[toCurrency]; resultElement.textContent = `${formatNumber(amount)} ${fromCurrency} = ${formatNumber(convertedAmount)} ${toCurrency}`; }
     function convertSalaryToINR(ronAmount) { let ronToInrRate = parseFloat($('#exchange-rate-manual').value) || 0; if (state.autoUpdateRate && state.exchangeRates.RON && state.exchangeRates.INR) { ronToInrRate = state.exchangeRates.INR / state.exchangeRates.RON; $('#exchange-rate-manual').value = ronToInrRate.toFixed(4); } const inrAmount = ronToInrRate > 0 ? ronAmount * ronToInrRate : 0; $('#total-salary-in-rupees').textContent = ronToInrRate > 0 ? `${formatNumber(inrAmount)} INR` : 'N/A'; return inrAmount; }
-    function updateRONtoINRforSalary() { if (state.autoUpdateRate && state.exchangeRates.RON && state.exchangeRates.INR) $('#exchange-rate-manual').value = (state.exchangeRates.INR / state.exchangeRates.RON).toFixed(4); recalculateSalary(); }
+    function updateRONtoINRforSalary() { if (state.autoUpdateRate && state.exchangeRates.RON && state.exchangeRates.INR) { $('#exchange-rate-manual').value = (state.exchangeRates.INR / state.exchangeRates.RON).toFixed(4); saveRatePreference(); } recalculateSalary(); }
+
+    const RATE_PREF_KEY = 'shader7_salary_inr_rate';
+    function saveRatePreference() {
+      try { store.setItem(RATE_PREF_KEY, JSON.stringify({ auto: state.autoUpdateRate, rate: $('#exchange-rate-manual').value })); } catch (e) {}
+    }
+    function restoreRatePreference() {
+      try {
+        const saved = JSON.parse(store.getItem(RATE_PREF_KEY) || 'null');
+        if (!saved || typeof saved !== 'object') return;
+        state.autoUpdateRate = saved.auto !== false;
+        $('#auto-update-rate').checked = state.autoUpdateRate;
+        const rate = parseFloat(saved.rate);
+        if (Number.isFinite(rate) && rate > 0) $('#exchange-rate-manual').value = saved.rate;
+      } catch (e) {}
+    }
 
     function validateReportInputs() { if (!$('#employee-name-input').value.trim() || !$('#company-name').value.trim()) return 'Please enter both employee name and company name.'; if (!getMonthKey()) return 'Please select a month and year.'; if ((parseFloat($('#salary').value) || 0) <= 0) { updateSalaryValidation(1); $('#salary').focus(); return 'Please enter your base salary before generating the report.'; } if ((parseFloat($('#fixedBaseHours').value) || 0) <= 0) return 'Please enter valid fixed base hours.'; return ''; }
 
@@ -2213,15 +2285,15 @@
     function bindStaticEvents() {
       $('#employee-name-input').addEventListener('input', () => {
         const val = $('#employee-name-input').value.trim();
-        if (val) localStorage.setItem('shader7_active_employee', val);
-        else localStorage.removeItem('shader7_active_employee');
+        if (val) store.setItem('shader7_active_employee', val);
+        else store.removeItem('shader7_active_employee');
         updateEmployeeInfo();
         scheduleAutoSave();
       });
       $('#company-name').addEventListener('input', () => {
         const comp = $('#company-name').value.trim();
-        if (comp) localStorage.setItem('shader7_active_company', comp);
-        else localStorage.removeItem('shader7_active_company');
+        if (comp) store.setItem('shader7_active_company', comp);
+        else store.removeItem('shader7_active_company');
         updateEmployeeInfo();
         scheduleAutoSave();
       });
@@ -2251,12 +2323,12 @@
       $('#amount-input').addEventListener('input', convertCurrency);
       $('#from-currency-select').addEventListener('change', convertCurrency);
       $('#to-currency-select').addEventListener('change', convertCurrency);
-      $('#exchange-rate-manual').addEventListener('input', () => { state.autoUpdateRate = false; $('#auto-update-rate').checked = false; recalculateSalary(); });
-      $('#auto-update-rate').addEventListener('change', event => { state.autoUpdateRate = event.currentTarget.checked; if (state.autoUpdateRate) updateRONtoINRforSalary(); else recalculateSalary(); });
+      $('#exchange-rate-manual').addEventListener('input', () => { state.autoUpdateRate = false; $('#auto-update-rate').checked = false; saveRatePreference(); recalculateSalary(); });
+      $('#auto-update-rate').addEventListener('change', event => { state.autoUpdateRate = event.currentTarget.checked; saveRatePreference(); if (state.autoUpdateRate) updateRONtoINRforSalary(); else recalculateSalary(); });
 
       // Quick-fill buttons
       $$('.btn-quick-fill').forEach(btn => {
-        btn.addEventListener('click', () => applyQuickFill(btn.dataset.action));
+        btn.addEventListener('click', () => (btn.dataset.action === 'clear-all' ? clearAllHours() : applyQuickFill(btn.dataset.action)));
       });
 
       // Clear dialog
@@ -2294,12 +2366,13 @@
     document.addEventListener('DOMContentLoaded', () => {
       bindStaticEvents();
       updateDate();
+      restoreRatePreference();
 
       const urlParams = new URLSearchParams(window.location.search);
       const queryMonth = urlParams.get('month');
-      const sharedMonth = localStorage.getItem('shader7_active_month');
-      const activeEmp = localStorage.getItem('shader7_active_employee');
-      const activeComp = localStorage.getItem('shader7_active_company');
+      const sharedMonth = store.getItem('shader7_active_month');
+      const activeEmp = store.getItem('shader7_active_employee');
+      const activeComp = store.getItem('shader7_active_company');
       if (activeEmp && !$('#employee-name-input').value) $('#employee-name-input').value = activeEmp;
       if (activeComp && !$('#company-name').value) $('#company-name').value = activeComp;
       updateEmployeeInfo();
@@ -2307,7 +2380,7 @@
       const picker = $('#month-year-picker');
       const now = new Date();
       const fallbackMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      picker.value = queryMonth || sharedMonth || fallbackMonth;
+      picker.value = [queryMonth, sharedMonth].find(isMonthKey) || fallbackMonth;
 
       updateToolSwitcherUrls(picker.value);
       generateCalendarAndLoadData();
@@ -2328,8 +2401,8 @@
             updateEmployeeInfo();
           }
         } else if (event.key && (event.key.startsWith('shader7_hours_v1_') || event.key.startsWith('calendarData_'))) {
-          const curMonth = getMonthKey();
-          if (curMonth && (event.key.endsWith(curMonth))) {
+          const curMonth = state.loadedMonth;
+          if (curMonth && event.key.endsWith(curMonth) && pendingSaveMonth !== curMonth) {
             loadMonthData();
           }
         }
@@ -2338,14 +2411,15 @@
       $$('.tool-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           clearTimeout(autoSaveTimer);
-          const monthKey = getMonthKey();
-          if (monthKey) {
-            const data = collectMonthData();
-            localStorage.setItem(`calendarData_${monthKey}`, JSON.stringify(data));
-            syncSharedMonthData(monthKey, data);
-          }
+          pendingSaveMonth = null;
+          if (state.loadedMonth) persistMonth(state.loadedMonth);
         });
       });
+      // Closing or backgrounding the tab within half a second of an edit must not lose it.
+      window.addEventListener('pagehide', flushAutoSave);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAutoSave(); });
+
+      if (store.unavailable) showToast('Browser storage is blocked, so entries will not be kept after you close this page.');
     });
   </script>
 </body>
