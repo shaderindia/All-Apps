@@ -254,7 +254,15 @@ h1.brand-sub, .brand-sub { color: var(--accent); font-weight: 700; font-size: 1r
 }
 
 .toggle-group input[type="radio"] {
-    display: none;
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+.toggle-group input[type="radio"]:focus-visible + label {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 .toggle-group input[type="radio"]:checked + label {
@@ -305,7 +313,7 @@ h1.brand-sub, .brand-sub { color: var(--accent); font-weight: 700; font-size: 1r
 
 input[type="number"] {
     width: 100%;
-    padding: 0.75rem 0.75rem 0.75rem 7.2rem;
+    padding: 0.75rem 0.75rem 0.75rem 5.4rem;
     background-color: var(--input-bg);
     border: 1px solid var(--border);
     color: var(--text-main);
@@ -347,6 +355,14 @@ input[type="number"]:disabled {
     font-size: 0.875rem;
 }
 
+.results-card > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
 .results-card div span {
     color: var(--text-muted);
     font-weight: 500;
@@ -354,9 +370,28 @@ input[type="number"]:disabled {
 
 .results-card div strong {
     color: var(--calculated-glow);
-    float: right;
     font-family: var(--font-mono);
+    text-align: right;
+    white-space: nowrap;
 }
+
+.results-card .res-wide { grid-column: 1 / -1; }
+
+@media (max-width: 480px) {
+    .results-card { grid-template-columns: 1fr; }
+}
+
+.hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-top: -0.5rem;
+}
+
+.alt-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.alt-btn { max-width: 100%; white-space: normal; text-align: left; font-family: var(--font-mono); font-size: 0.75rem; color: inherit; border-color: currentColor; }
+.alt-btn.active { background: var(--warning); color: #1f1300; border-color: var(--warning); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .results-card div strong.altitude-val {
     color: var(--altitude-color);
@@ -464,14 +499,22 @@ button {
 
 canvas {
     display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
 }
 
 .placeholder-text {
     position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 0 1rem;
+    z-index: 1;
     color: var(--text-muted);
-    font-size: 1.1rem;
+    font-size: 0.9rem;
     pointer-events: none;
     font-weight: 600;
 }
@@ -519,6 +562,21 @@ input[type=number] {
     -moz-appearance: textfield;
 }
 
+@media (max-width: 760px) {
+    header.top-bar { flex-wrap: wrap; gap: 0.6rem; padding: 0.75rem 1rem; }
+    .brand-wrap { font-size: 1rem; flex-wrap: wrap; }
+    h1.brand-sub, .brand-sub { font-size: 0.95rem; }
+    .top-actions { gap: 0.75rem; flex-wrap: wrap; }
+    .container { padding: 1rem; gap: 1rem; }
+    .panel { padding: 1rem; }
+    .canvas-container { min-height: 340px; }
+}
+@media (max-width: 480px) {
+    .nav-all-apps { display: none; }
+    .toggles { flex-direction: column; align-items: stretch; }
+    .toggle-group label { flex: 1; text-align: center; }
+}
+
 footer {
     border-top: 1px solid var(--border);
     padding: 2rem 1.5rem;
@@ -542,7 +600,7 @@ footer a { color: var(--accent); text-decoration: none; }
         <div class="top-actions">
       <a href="/" class="btn-shader7-home" style="display: inline-flex; align-items: center; gap: 0.45rem; background: rgba(29, 78, 216, 0.08); color: var(--primary, #1d4ed8); border: 1px solid rgba(29, 78, 216, 0.2); padding: 0.45rem 0.95rem; border-radius: 99px; font-weight: 800; font-size: 0.82rem; text-decoration: none; transition: transform 0.2s, background 0.2s;"><i class="fa-solid fa-house"></i> SHADER7 Home</a>
             <a href="../index.html" class="nav-btn"><i class="fa-solid fa-arrow-left"></i> CNC Hub</a>
-            <a href="../../index.html#tools" class="nav-btn">All Apps</a>
+            <a href="../../index.html#tools" class="nav-btn nav-all-apps">All Apps</a>
             <button onclick="window.toggleShader7Theme()" class="theme-toggle-btn" aria-label="Toggle Theme" title="Toggle Theme">
                 <i class="fa-solid fa-moon"></i>
             </button>
@@ -574,15 +632,15 @@ footer a { color: var(--accent); text-decoration: none; }
                     <label>Sides (Length)</label>
                     <div class="input-wrapper">
                         <span id="lbl-side-a">Side a</span>
-                        <input type="number" id="side-a" placeholder="e.g. 10" step="any">
+                        <input type="number" id="side-a" aria-label="Side a" inputmode="decimal" min="0" placeholder="e.g. 10" step="any">
                     </div>
                     <div class="input-wrapper">
                         <span id="lbl-side-b">Side b</span>
-                        <input type="number" id="side-b" placeholder="e.g. 15" step="any">
+                        <input type="number" id="side-b" aria-label="Side b" inputmode="decimal" min="0" placeholder="e.g. 15" step="any">
                     </div>
                     <div class="input-wrapper">
                         <span id="lbl-side-c">Side c</span>
-                        <input type="number" id="side-c" placeholder="e.g. 20" step="any">
+                        <input type="number" id="side-c" aria-label="Side c" inputmode="decimal" min="0" placeholder="e.g. 20" step="any">
                     </div>
                 </div>
                 
@@ -591,43 +649,47 @@ footer a { color: var(--accent); text-decoration: none; }
                     <label>Angles (<span id="angle-unit-label">Degrees</span>)</label>
                     <div class="input-wrapper angle-input">
                         <span>A</span>
-                        <input type="number" id="angle-A" placeholder="Opposite (a)" step="any">
+                        <input type="number" id="angle-A" aria-label="Angle A" inputmode="decimal" min="0" placeholder="Opposite (a)" step="any">
                     </div>
                     <div class="input-wrapper angle-input">
                         <span>B</span>
-                        <input type="number" id="angle-B" placeholder="Opposite (b)" step="any">
+                        <input type="number" id="angle-B" aria-label="Angle B" inputmode="decimal" min="0" placeholder="Opposite (b)" step="any">
                     </div>
                     <div class="input-wrapper angle-input">
                         <span>C</span>
-                        <input type="number" id="angle-C" placeholder="Opposite (c)" step="any">
+                        <input type="number" id="angle-C" aria-label="Angle C" inputmode="decimal" min="0" placeholder="Opposite (c)" step="any">
                     </div>
                 </div>
             </div>
 
+            <p class="hint">Enter any 3 values including at least one side (SSS, SAS, ASA, AAS or SSA). Side <b>a</b> is opposite angle <b>A</b>, and so on. Results update as you type; blue fields are calculated.</p>
+
             <!-- Summary Results Card -->
             <div class="results-card" id="results-card">
-                <div><span>Perpendicular Altitude (h_c):</span> <strong class="altitude-val" id="res-altitude">-</strong></div>
-                <div><span>Hyp. Median (m_c):</span> <strong class="median-val" id="res-median">-</strong></div>
-                <div><span>Hyp. Segment p (AD):</span> <strong id="res-p">-</strong></div>
-                <div><span>Hyp. Segment q (DB):</span> <strong id="res-q">-</strong></div>
-                <div><span>Area:</span> <strong id="res-area">-</strong></div>
-                <div><span>Perimeter:</span> <strong id="res-perimeter">-</strong></div>
-                <div><span>Semi-Perimeter:</span> <strong id="res-s">-</strong></div>
-                <div><span>Type:</span> <strong id="res-type">-</strong></div>
+                <div><span>Altitude to c (h_c)</span> <strong class="altitude-val" id="res-altitude">-</strong></div>
+                <div><span>Median to c (m_c)</span> <strong class="median-val" id="res-median">-</strong></div>
+                <div><span>Segment p (AD)</span> <strong id="res-p">-</strong></div>
+                <div><span>Segment q (DB)</span> <strong id="res-q">-</strong></div>
+                <div><span>Area</span> <strong id="res-area">-</strong></div>
+                <div><span>Perimeter</span> <strong id="res-perimeter">-</strong></div>
+                <div><span>Semi-Perimeter</span> <strong id="res-s">-</strong></div>
+                <div><span>Inradius (r)</span> <strong id="res-inradius">-</strong></div>
+                <div><span>Circumradius (R)</span> <strong id="res-circumradius">-</strong></div>
+                <div class="res-wide"><span>Type</span> <strong id="res-type">-</strong></div>
             </div>
 
             <div class="actions">
-                <button class="btn-secondary" id="btn-clear">Clear All</button>
-                <button class="btn-primary" id="btn-solve">Solve Triangle</button>
+                <button class="btn-secondary" id="btn-clear" type="button"><i class="fa-solid fa-eraser"></i> Clear All</button>
+                <button class="btn-primary" id="btn-solve" type="button"><i class="fa-solid fa-calculator"></i> Solve Triangle</button>
             </div>
         </div>
 
         <!-- Right Panel: Visuals & Outputs -->
         <div class="panel right-panel">
-            <div id="alert-box" class="alert hidden"></div>
+            <div id="alert-box" class="alert hidden" aria-live="polite"></div>
             
             <div class="canvas-container" id="canvas-wrapper">
-                <span class="placeholder-text" id="canvas-placeholder">Enter inputs to draw triangle</span>
+                <span class="placeholder-text" id="canvas-placeholder">Reference layout — enter 3 values to draw your triangle</span>
                 <canvas id="triangle-canvas"></canvas>
             </div>
 
@@ -636,14 +698,14 @@ footer a { color: var(--accent); text-decoration: none; }
                 <div class="canvas-options-left">
                     <label>
                         <input type="checkbox" id="chk-altitude" checked>
-                        <span style="color: var(--altitude-color); font-weight: 600;">Perpendicular Altitude (h_c)</span>
+                        <span style="color: var(--altitude-color); font-weight: 600;">Altitude (h_c)</span>
                     </label>
                     <label>
                         <input type="checkbox" id="chk-median" checked>
-                        <span style="color: var(--median-color); font-weight: 600;">Hypotenuse Median (m_c)</span>
+                        <span style="color: var(--median-color); font-weight: 600;">Median (m_c)</span>
                     </label>
                 </div>
-                <button class="btn-secondary btn-sm" id="btn-copy-summary">Copy Summary</button>
+                <button class="btn-secondary btn-sm" id="btn-copy-summary" type="button"><i class="fa-regular fa-copy"></i> Copy Summary</button>
             </div>
         </div>
     </div>
@@ -681,17 +743,20 @@ footer a { color: var(--accent); text-decoration: none; }
         const canvasPlaceholder = document.getElementById('canvas-placeholder');
 
         // Results Summary DOM
-        const resArea = document.getElementById('res-area');
-        const resPerimeter = document.getElementById('res-perimeter');
-        const resMedian = document.getElementById('res-median');
-        const resAltitude = document.getElementById('res-altitude');
-        const resP = document.getElementById('res-p');
-        const resQ = document.getElementById('res-q');
-        const resS = document.getElementById('res-s');
-        const resType = document.getElementById('res-type');
+        const res = {
+            area: document.getElementById('res-area'),
+            perimeter: document.getElementById('res-perimeter'),
+            median: document.getElementById('res-median'),
+            altitude: document.getElementById('res-altitude'),
+            p: document.getElementById('res-p'),
+            q: document.getElementById('res-q'),
+            s: document.getElementById('res-s'),
+            type: document.getElementById('res-type'),
+            inradius: document.getElementById('res-inradius'),
+            circumradius: document.getElementById('res-circumradius')
+        };
 
         // --- Math Helpers ---
-        const EPSILON = 1e-7;
         const deg2rad = d => d * Math.PI / 180;
         const rad2deg = r => r * 180 / Math.PI;
         const clamp = v => Math.max(-1, Math.min(1, v));
@@ -700,17 +765,31 @@ footer a { color: var(--accent); text-decoration: none; }
         const cosD = d => Math.cos(deg2rad(d));
         const sinD = d => Math.sin(deg2rad(d));
 
+        const SIDES = ['a', 'b', 'c'];
+        const ANGLES = ['A', 'B', 'C'];
+        const OPP = { a: 'A', b: 'B', c: 'C', A: 'a', B: 'b', C: 'c' };
+        const NAMES = { a: 'Side a', b: 'Side b', c: 'Side c', A: 'Angle A', B: 'Angle B', C: 'Angle C' };
+        const ANGLE_TOL = 0.1;      // degrees, for over-determined input checks
+        const SIDE_TOL = 1e-3;      // relative (0.1%)
+
         // --- State ---
         let currentUnit = 'deg';
         let currentMode = 'general';
         let lastResult = null;
+        let lastSolutions = [];
+        let solutionIndex = 0;
         let lastUserProvidedKeys = new Set();
+        let autoTimer = null;
+
+        const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
+        const rightAngleValue = () => currentUnit === 'deg' ? '90' : (Math.PI / 2).toFixed(6);
+        const angleText = deg => currentUnit === 'deg' ? `${deg.toFixed(2)}°` : `${deg2rad(deg).toFixed(4)} rad`;
 
         function updateLabels() {
             if (currentMode === 'right') {
-                lblSideA.innerText = "Height (a)";
-                lblSideB.innerText = "Base (b)";
-                lblSideC.innerText = "Hypotenuse (c)";
+                lblSideA.innerText = "Height a";
+                lblSideB.innerText = "Base b";
+                lblSideC.innerText = "Hypot. c";
                 inputs.a.placeholder = "Height";
                 inputs.b.placeholder = "Base";
                 inputs.c.placeholder = "Hypotenuse";
@@ -730,7 +809,7 @@ footer a { color: var(--accent); text-decoration: none; }
             updateLabels();
             clearCalculatedFields();
             if (currentMode === 'right') {
-                inputs.C.value = currentUnit === 'deg' ? '90' : (Math.PI / 2).toFixed(6);
+                inputs.C.value = rightAngleValue();
                 inputs.C.disabled = true;
                 inputs.C.removeAttribute('data-calculated');
             } else {
@@ -738,49 +817,46 @@ footer a { color: var(--accent); text-decoration: none; }
                 inputs.C.value = '';
             }
             clearErrors();
-            clearCanvas();
+            resetResult();
             autoSolveIfReady();
         }));
 
         unitRadios.forEach(r => r.addEventListener('change', (e) => {
             const newUnit = e.target.value;
             if (newUnit === currentUnit) return;
-            
             currentUnit = newUnit;
             unitLabel.innerText = currentUnit === 'deg' ? 'Degrees' : 'Radians';
 
+            // Convert every angle the user typed (calculated ones get rewritten below)
+            ANGLES.forEach(k => {
+                const el = inputs[k];
+                if (currentMode === 'right' && k === 'C') { el.value = rightAngleValue(); return; }
+                if (el.value.trim() === '') return;
+                const v = parseFloat(el.value);
+                if (!isFinite(v)) return;
+                el.value = currentUnit === 'rad' ? +deg2rad(v).toFixed(6) : +rad2deg(v).toFixed(4);
+            });
+
             if (lastResult) {
                 updateInputsAndSummary(lastResult, lastUserProvidedKeys);
-                drawTriangle(lastResult);
-            } else {
-                const anglesToConvert = currentMode === 'right' ? ['A', 'B'] : ['A', 'B', 'C'];
-                anglesToConvert.forEach(angle => {
-                    if (inputs[angle].value !== '') {
-                        let val = parseFloat(inputs[angle].value);
-                        if (!isNaN(val)) {
-                            inputs[angle].value = (currentUnit === 'rad') ? deg2rad(val).toFixed(6) : rad2deg(val).toFixed(4);
-                        }
-                    }
-                });
-
-                if (currentMode === 'right') {
-                    inputs.C.value = currentUnit === 'deg' ? '90' : (Math.PI / 2).toFixed(6);
-                }
+                if (lastSolutions.length > 1) renderAmbiguity();
             }
+            redraw();
         }));
 
-        chkAltitude.addEventListener('change', () => { if (lastResult) drawTriangle(lastResult); });
-        chkMedian.addEventListener('change', () => { if (lastResult) drawTriangle(lastResult); });
+        chkAltitude.addEventListener('change', redraw);
+        chkMedian.addEventListener('change', redraw);
 
         Object.keys(inputs).forEach(key => {
             inputs[key].addEventListener('input', (e) => {
                 e.target.removeAttribute('data-calculated');
                 clearCalculatedFields();
-                autoSolveIfReady();
+                clearTimeout(autoTimer);
+                autoTimer = setTimeout(autoSolveIfReady, 300);
             });
-
             inputs[key].addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
+                    clearTimeout(autoTimer);
                     processAndSolve();
                 }
             });
@@ -796,6 +872,7 @@ footer a { color: var(--accent); text-decoration: none; }
         }
 
         clearBtn.addEventListener('click', () => {
+            clearTimeout(autoTimer);
             Object.values(inputs).forEach(input => {
                 if (!input.disabled) {
                     input.value = '';
@@ -803,106 +880,131 @@ footer a { color: var(--accent); text-decoration: none; }
                 }
             });
             clearErrors();
-            clearCanvas();
-            resetSummary();
-            lastResult = null;
-            lastUserProvidedKeys = new Set();
+            resetResult();
+            inputs.a.focus();
         });
 
         solveBtn.addEventListener('click', () => {
-            clearErrors();
+            clearTimeout(autoTimer);
             processAndSolve();
         });
+
+        function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+            return new Promise((resolve, reject) => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy') ? resolve() : reject(); } catch (err) { reject(err); }
+                ta.remove();
+            });
+        }
 
         btnCopySummary.addEventListener('click', () => {
             if (!lastResult) {
                 showWarning("Solve a triangle first to copy results.");
                 return;
             }
-            const unitText = currentUnit === 'deg' ? '°' : ' rad';
-            const angA = currentUnit === 'rad' ? deg2rad(lastResult.A).toFixed(4) : lastResult.A.toFixed(2);
-            const angB = currentUnit === 'rad' ? deg2rad(lastResult.B).toFixed(4) : lastResult.B.toFixed(2);
-            const angC = currentUnit === 'rad' ? deg2rad(lastResult.C).toFixed(4) : lastResult.C.toFixed(2);
+            const r = lastResult;
+            const summaryText = `--- Triangle Solution (SHADER7) ---
+Sides: a = ${r.a.toFixed(4)}, b = ${r.b.toFixed(4)}, c = ${r.c.toFixed(4)}
+Angles: A = ${angleText(r.A)}, B = ${angleText(r.B)}, C = ${angleText(r.C)}
+Altitude (h_c): ${res.altitude.innerText}
+Median (m_c): ${res.median.innerText}
+Segments: p (AD) = ${res.p.innerText}, q (DB) = ${res.q.innerText}
+Area: ${res.area.innerText}
+Perimeter: ${res.perimeter.innerText}
+Semi-Perimeter: ${res.s.innerText}
+Inradius (r): ${res.inradius.innerText}
+Circumradius (R): ${res.circumradius.innerText}
+Type: ${res.type.innerText}`;
 
-            const summaryText = `--- Triangle Solution ---
-Sides: a = ${lastResult.a.toFixed(4)}, b = ${lastResult.b.toFixed(4)}, c = ${lastResult.c.toFixed(4)}
-Angles: A = ${angA}${unitText}, B = ${angB}${unitText}, C = ${angC}${unitText}
-Altitude (h_c): ${resAltitude.innerText}
-Median (m_c): ${resMedian.innerText}
-Segments: AD = ${resP.innerText}, DB = ${resQ.innerText}
-Area: ${resArea.innerText}
-Perimeter: ${resPerimeter.innerText}
-Type: ${resType.innerText}`;
-
-            navigator.clipboard.writeText(summaryText).then(() => {
-                const origText = btnCopySummary.innerText;
-                btnCopySummary.innerText = "Copied!";
-                setTimeout(() => btnCopySummary.innerText = origText, 2000);
-            }).catch(() => {
-                showWarning("Failed to copy to clipboard.");
-            });
+            copyText(summaryText).then(() => {
+                btnCopySummary.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+                setTimeout(() => btnCopySummary.innerHTML = '<i class="fa-regular fa-copy"></i> Copy Summary', 2000);
+            }).catch(() => showWarning("Failed to copy to clipboard."));
         });
 
-        function autoSolveIfReady() {
-            let count = 0;
-            let sides = 0;
+        function countFilled() {
+            let count = 0, sides = 0;
             for (const key in inputs) {
-                if (inputs[key].value.trim() !== '') {
+                const el = inputs[key];
+                if (el.value.trim() !== '' && el.getAttribute('data-calculated') !== 'true') {
                     count++;
-                    if (['a', 'b', 'c'].includes(key)) sides++;
+                    if (SIDES.includes(key)) sides++;
                 }
             }
+            return { count, sides };
+        }
+
+        function autoSolveIfReady() {
+            const { count, sides } = countFilled();
             if (count >= 3 && sides >= 1) {
+                processAndSolve();
+            } else {
                 clearErrors();
-                processAndSolve(true);
+                resetResult();
             }
         }
 
         function resizeCanvas() {
             const rect = canvasWrapper.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
-            canvas.width = Math.floor(rect.width * dpr);
-            canvas.height = Math.floor(rect.height * dpr);
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
-        
-        window.addEventListener('resize', () => {
-            if (lastResult) {
-                resizeCanvas();
-                drawTriangle(lastResult); 
-            }
-        });
+
+        function referenceTriangle() {
+            return currentMode === 'right' ? fromSSS(6, 8, 10) : fromSSS(7, 8, 9);
+        }
+
+        function redraw() {
+            resizeCanvas();
+            if (lastResult) drawTriangle(lastResult);
+            else drawTriangle(referenceTriangle(), { ref: true });
+        }
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(() => redraw()).observe(canvasWrapper);
+        } else {
+            window.addEventListener('resize', redraw);
+        }
 
         // Re-draw when theme changes
-        const observer = new MutationObserver(() => {
-            if (lastResult) {
-                drawTriangle(lastResult);
-            }
-        });
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
         // --- Core Solver Engine ---
-        function processAndSolve(isSilent = false) {
-            let vals = {};
-            let userProvidedKeys = new Set();
+        function fail(msg) {
+            clearCalculatedFields();
+            resetResult();
+            showError(msg);
+        }
+
+        function processAndSolve() {
+            clearErrors();
+            const vals = {};
+            const userProvidedKeys = new Set();
             let countTotal = 0;
             let countSides = 0;
 
             for (const key in inputs) {
-                let strVal = inputs[key].value.trim();
-                
+                const strVal = inputs[key].value.trim();
+
                 if (currentMode === 'right' && key === 'C') {
-                    vals[key] = 90; 
+                    vals.C = 90;
                     countTotal++;
                     continue;
                 }
 
                 if (strVal !== '' && inputs[key].getAttribute('data-calculated') !== 'true') {
                     let v = parseFloat(strVal);
-                    if (isNaN(v) || v <= 0) return !isSilent && showError(`Value for ${key} must be a valid number greater than 0.`);
-                    
-                    if (['A', 'B', 'C'].includes(key)) {
-                        v = (currentUnit === 'rad') ? rad2deg(v) : v;
+                    if (!isFinite(v) || v <= 0) return fail(`${NAMES[key]} must be a number greater than 0.`);
+                    if (ANGLES.includes(key)) {
+                        if (currentUnit === 'rad') v = rad2deg(v);
                     } else {
                         countSides++;
                     }
@@ -914,137 +1016,153 @@ Type: ${resType.innerText}`;
                 }
             }
 
-            if (countSides === 0) return !isSilent && showError("You must provide at least 1 side length.");
-            if (countTotal < 3) return !isSilent && showError("Provide at least 3 valid parameters.");
+            if (countSides === 0) return fail("Enter at least one side length — angles alone fix the shape but not the size.");
+            if (countTotal < 3) return fail("Enter at least 3 values (including at least one side).");
 
-            let result = solveTriangle(vals);
-            
-            if (result.error) {
-                return !isSilent && showError(result.error);
-            }
-
-            if (result.ambiguousWarning) {
-                showWarning("Ambiguous Case (SSA): Two valid triangles exist. Displaying primary acute solution.");
-            }
+            const result = solveTriangle(vals);
+            if (result.error) return fail(result.error);
 
             lastUserProvidedKeys = userProvidedKeys;
-            updateInputsAndSummary(result, userProvidedKeys);
-            lastResult = result;
-            
-            canvasPlaceholder.style.display = 'none';
-            resizeCanvas();
-            drawTriangle(result);
+            lastSolutions = result.solutions;
+            solutionIndex = 0;
+            applySolution();
         }
 
-        function solveTriangle(initialVals) {
-            let { a, b, c, A, B, C } = initialVals;
+        function applySolution() {
+            lastResult = lastSolutions[solutionIndex];
+            updateInputsAndSummary(lastResult, lastUserProvidedKeys);
+            canvasPlaceholder.style.display = 'none';
+            if (lastSolutions.length > 1) renderAmbiguity(); else clearErrors();
+            redraw();
+        }
 
-            if ((A && A >= 180) || (B && B >= 180) || (C && C >= 180)) return { error: "Angles must be strictly less than 180°." };
-            if (A && B && C && Math.abs(A + B + C - 180) > 0.01) return { error: "Provided angles do not sum to 180°." };
+        function fromSSS(a, b, c) {
+            const tol = 1e-9 * (a + b + c);
+            if (a + b <= c + tol || a + c <= b + tol || b + c <= a + tol) {
+                return { error: "Triangle inequality violated: any two sides must add up to more than the third." };
+            }
+            const A = acosD((b * b + c * c - a * a) / (2 * b * c));
+            const B = acosD((a * a + c * c - b * b) / (2 * a * c));
+            const C = 180 - A - B;
+            if (A <= 0 || B <= 0 || C <= 0) return { error: "These values give a degenerate (flat) triangle." };
+            return { a, b, c, A, B, C };
+        }
 
-            let loops = 0;
-            let progress = true;
-            let ambiguousWarning = false;
+        function isConsistent(r, given) {
+            for (const k of SIDES) {
+                if (given[k] != null && Math.abs(r[k] - given[k]) > SIDE_TOL * given[k]) return false;
+            }
+            for (const k of ANGLES) {
+                if (given[k] != null && Math.abs(r[k] - given[k]) > ANGLE_TOL) return false;
+            }
+            return true;
+        }
 
-            while (progress && loops < 12) {
-                loops++;
-                progress = false;
-
-                // 1. Angle Sum: A + B + C = 180
-                if (A && B && !C) { C = 180 - A - B; progress = true; }
-                if (A && C && !B) { B = 180 - A - C; progress = true; }
-                if (B && C && !A) { A = 180 - B - C; progress = true; }
-
-                if ((A && A <= 0) || (B && B <= 0) || (C && C <= 0)) {
-                    return { error: "Invalid triangle geometry (angles must be > 0°)." };
-                }
-
-                // 2. Law of Cosines (SSS -> Angles)
-                if (a && b && c) {
-                    if (!A) { A = acosD((b * b + c * c - a * a) / (2 * b * c)); progress = true; }
-                    if (!B) { B = acosD((a * a + c * c - b * b) / (2 * a * c)); progress = true; }
-                    if (!C) { C = acosD((a * a + b * b - c * c) / (2 * a * b)); progress = true; }
-                }
-
-                // 3. Law of Cosines (SAS -> Missing Side)
-                if (a && b && C && !c) { c = Math.sqrt(Math.max(0, a * a + b * b - 2 * a * b * cosD(C))); progress = true; }
-                if (a && c && B && !b) { b = Math.sqrt(Math.max(0, a * a + c * c - 2 * a * c * cosD(B))); progress = true; }
-                if (b && c && A && !a) { a = Math.sqrt(Math.max(0, b * b + c * c - 2 * b * c * cosD(A))); progress = true; }
-
-                // 4. Law of Sines (AAS / ASA / SSA)
-                const pairs = [
-                    { s: a, ang: A, nameS: 'a', nameA: 'A' },
-                    { s: b, ang: B, nameS: 'b', nameA: 'B' },
-                    { s: c, ang: C, nameS: 'c', nameA: 'C' }
-                ];
-
-                const knownPair = pairs.find(p => p.s && p.ang);
-
-                if (knownPair) {
-                    const ratio = knownPair.s / sinD(knownPair.ang);
-
-                    pairs.forEach(target => {
-                        if (target.ang && !target.s) {
-                            const calculatedSide = ratio * sinD(target.ang);
-                            if (target.nameS === 'a') a = calculatedSide;
-                            if (target.nameS === 'b') b = calculatedSide;
-                            if (target.nameS === 'c') c = calculatedSide;
-                            target.s = calculatedSide;
-                            progress = true;
-                        } else if (target.s && !target.ang) {
-                            const sinVal = target.s / ratio;
-                            if (sinVal > 1 + EPSILON) {
-                                return { error: `No solution exists (Law of Sines yields sin > 1 for angle ${target.nameA}).` };
-                            }
-                            const angleDeg = asinD(sinVal);
-                            
-                            if (target.s < knownPair.s) {
-                                ambiguousWarning = true;
-                            }
-
-                            if (target.nameA === 'A') A = angleDeg;
-                            if (target.nameA === 'B') B = angleDeg;
-                            if (target.nameA === 'C') C = angleDeg;
-                            target.ang = angleDeg;
-                            progress = true;
-                        }
-                    });
-                }
-
-                // 5. Special Right Triangle Shortcuts
-                if (C === 90) {
-                    if (a && b && !c) { c = Math.hypot(a, b); progress = true; }
-                    if (c && a && !b) {
-                        if (c <= a) return { error: "Hypotenuse must be strictly longer than legs." };
-                        b = Math.sqrt(c * c - a * a); progress = true;
-                    }
-                    if (c && b && !a) {
-                        if (c <= b) return { error: "Hypotenuse must be strictly longer than legs." };
-                        a = Math.sqrt(c * c - b * b); progress = true;
-                    }
-                    if (a && c && !A) { A = asinD(a / c); progress = true; }
-                    if (b && c && !B) { B = asinD(b / c); progress = true; }
-                }
+        function solveTriangle(given) {
+            for (const k of ANGLES) {
+                if (given[k] != null && given[k] >= 180) return { error: `${NAMES[k]} must be less than 180°.` };
             }
 
-            if (!a || !b || !c || !A || !B || !C) return { error: "Not enough information to solve uniquely." };
-            if (a + b <= c + EPSILON || a + c <= b + EPSILON || b + c <= a + EPSILON) {
-                return { error: "Triangle Inequality Violation: Sum of two sides must exceed the third." };
+            const s = { ...given };
+            const knownAngles = ANGLES.filter(k => s[k] != null);
+            const angleSum = knownAngles.reduce((t, k) => t + s[k], 0);
+
+            if (knownAngles.length === 3) {
+                if (Math.abs(angleSum - 180) > ANGLE_TOL) {
+                    return { error: `Angles must add up to 180° (yours add up to ${angleSum.toFixed(3)}°).` };
+                }
+            } else if (knownAngles.length === 2) {
+                if (angleSum >= 180 - 1e-9) {
+                    return { error: currentMode === 'right'
+                        ? "In a right triangle, angles A and B must each be less than 90°."
+                        : "The two angles add up to 180° or more — there is no room for the third angle." };
+                }
+                s[ANGLES.find(k => s[k] == null)] = 180 - angleSum;
             }
 
-            return { a, b, c, A, B, C, ambiguousWarning };
+            const knownSides = SIDES.filter(k => s[k] != null);
+            const candidates = [];
+            const pushSSS = t => {
+                const r = fromSSS(t.a, t.b, t.c);
+                if (r.error) return r;
+                candidates.push(r);
+                return null;
+            };
+
+            if (knownSides.length === 3) {
+                const err = pushSSS(s);
+                if (err) return err;
+            } else if (knownSides.length === 2) {
+                const missing = SIDES.find(k => s[k] == null);
+                const included = OPP[missing];
+                const [k1, k2] = knownSides;
+
+                if (s[included] != null) {
+                    // SAS: Law of Cosines for the third side
+                    const t = { ...s };
+                    t[missing] = Math.sqrt(Math.max(0, s[k1] ** 2 + s[k2] ** 2 - 2 * s[k1] * s[k2] * cosD(s[included])));
+                    const err = pushSSS(t);
+                    if (err) return err;
+                } else {
+                    // SSA: Law of Sines, may yield 0, 1 or 2 triangles
+                    const xk = s[OPP[k1]] != null ? k1 : (s[OPP[k2]] != null ? k2 : null);
+                    if (!xk) return { error: "Not enough information: with two sides, also enter an angle." };
+                    const yk = xk === k1 ? k2 : k1;
+                    const X = s[OPP[xk]], x = s[xk], y = s[yk];
+                    const sinY = y * sinD(X) / x;
+
+                    if (sinY > 1 + 1e-9) {
+                        if (currentMode === 'right' && xk === 'c') return { error: "The hypotenuse (c) must be longer than the other side." };
+                        return { error: `No triangle exists: side ${yk} is too long for side ${xk} and angle ${OPP[xk]} (sin ${OPP[yk]} would exceed 1).` };
+                    }
+
+                    const Y1 = asinD(Math.min(1, sinY));
+                    const options = [Y1];
+                    if (Math.abs(180 - 2 * Y1) > 1e-6) options.push(180 - Y1);
+
+                    for (const Y of options) {
+                        if (X + Y >= 180 - 1e-9) continue;
+                        const Z = 180 - X - Y;
+                        const t = {};
+                        t[xk] = x;
+                        t[yk] = y;
+                        t[missing] = x * sinD(Z) / sinD(X);
+                        pushSSS(t);
+                    }
+                    if (!candidates.length) return { error: "No triangle exists for these values." };
+                }
+            } else if (knownSides.length === 1) {
+                if (ANGLES.some(k => s[k] == null)) return { error: "With only one side, enter two angles as well." };
+                const k = knownSides[0];
+                const ratio = s[k] / sinD(s[OPP[k]]);
+                const t = { a: ratio * sinD(s.A), b: ratio * sinD(s.B), c: ratio * sinD(s.C) };
+                const err = pushSSS(t);
+                if (err) return err;
+            } else {
+                return { error: "Enter at least one side length." };
+            }
+
+            const solutions = candidates.filter(r => isConsistent(r, given));
+            if (!solutions.length) {
+                if (currentMode === 'right' && knownSides.length === 3) {
+                    return { error: "These sides don't form a right triangle (a² + b² must equal c²). Clear one side and let the solver calculate it." };
+                }
+                return { error: "Inputs are inconsistent: you entered more values than needed and they don't describe the same triangle. Clear one and let the solver calculate it." };
+            }
+            // Sort ambiguous solutions so the acute-angled one is first
+            solutions.sort((p, q) => Math.max(p.A, p.B, p.C) - Math.max(q.A, q.B, q.C));
+            return { solutions };
         }
 
         function updateInputsAndSummary(result, userProvidedKeys = new Set()) {
             const setField = (key, val, isAngle = false) => {
-                if (!userProvidedKeys.has(key)) {
-                    if (isAngle) {
-                        inputs[key].value = currentUnit === 'rad' ? +deg2rad(val).toFixed(6) : +val.toFixed(4);
-                    } else {
-                        inputs[key].value = +val.toFixed(4);
-                    }
-                    inputs[key].setAttribute('data-calculated', 'true');
+                if (userProvidedKeys.has(key)) return;
+                if (isAngle) {
+                    inputs[key].value = currentUnit === 'rad' ? +deg2rad(val).toFixed(6) : +val.toFixed(4);
+                } else {
+                    inputs[key].value = +val.toFixed(4);
                 }
+                inputs[key].setAttribute('data-calculated', 'true');
             };
 
             setField('a', result.a);
@@ -1054,240 +1172,182 @@ Type: ${resType.innerText}`;
             setField('B', result.B, true);
             if (currentMode !== 'right') setField('C', result.C, true);
 
-            const perimeter = result.a + result.b + result.c;
+            const { a, b, c, A, B, C } = result;
+            const perimeter = a + b + c;
             const s = perimeter / 2;
-            const area = Math.sqrt(Math.max(0, s * (s - result.a) * (s - result.b) * (s - result.c)));
-            const altitudeC = (2 * area) / result.c;
-            const medianC = 0.5 * Math.sqrt(Math.max(0, 2 * result.a * result.a + 2 * result.b * result.b - result.c * result.c));
-            
-            const p = (result.b * result.b + result.c * result.c - result.a * result.a) / (2 * result.c);
-            const q = result.c - p;
+            const area = 0.5 * b * c * sinD(A);
+            const altitudeC = (2 * area) / c;
+            const medianC = 0.5 * Math.sqrt(Math.max(0, 2 * a * a + 2 * b * b - c * c));
+            const p = b * cosD(A);     // signed projection of b onto c (negative if A is obtuse)
+            const q = c - p;
+            const inradius = area / s;
+            const circumradius = (a * b * c) / (4 * area);
 
-            let type = "";
-            const maxAng = Math.max(result.A, result.B, result.C);
+            let type;
+            const maxAng = Math.max(A, B, C);
             if (Math.abs(maxAng - 90) < 0.05) type = "Right";
             else if (maxAng > 90) type = "Obtuse";
             else type = "Acute";
 
-            if (Math.abs(result.a - result.b) < 1e-4 && Math.abs(result.b - result.c) < 1e-4) type += ", Equilateral";
-            else if (Math.abs(result.a - result.b) < 1e-4 || Math.abs(result.b - result.c) < 1e-4 || Math.abs(result.a - result.c) < 1e-4) type += ", Isosceles";
+            const eq = (x, y) => Math.abs(x - y) <= 1e-4 * Math.max(x, y);
+            if (eq(a, b) && eq(b, c)) type += ", Equilateral";
+            else if (eq(a, b) || eq(b, c) || eq(a, c)) type += ", Isosceles";
             else type += ", Scalene";
 
-            resArea.innerText = area.toFixed(4);
-            resPerimeter.innerText = perimeter.toFixed(4);
-            resAltitude.innerText = altitudeC.toFixed(4);
-            resMedian.innerText = medianC.toFixed(4);
-            resP.innerText = p.toFixed(4);
-            resQ.innerText = q.toFixed(4);
-            resS.innerText = s.toFixed(4);
-            resType.innerText = type;
+            res.area.innerText = area.toFixed(4);
+            res.perimeter.innerText = perimeter.toFixed(4);
+            res.altitude.innerText = altitudeC.toFixed(4);
+            res.median.innerText = medianC.toFixed(4);
+            res.p.innerText = p.toFixed(4);
+            res.q.innerText = q.toFixed(4);
+            res.s.innerText = s.toFixed(4);
+            res.inradius.innerText = inradius.toFixed(4);
+            res.circumradius.innerText = circumradius.toFixed(4);
+            res.type.innerText = type;
         }
 
         function resetSummary() {
-            resArea.innerText = "-";
-            resPerimeter.innerText = "-";
-            resMedian.innerText = "-";
-            resAltitude.innerText = "-";
-            resP.innerText = "-";
-            resQ.innerText = "-";
-            resS.innerText = "-";
-            resType.innerText = "-";
+            Object.values(res).forEach(el => el.innerText = "-");
+        }
+
+        function resetResult() {
+            lastResult = null;
+            lastSolutions = [];
+            solutionIndex = 0;
+            lastUserProvidedKeys = new Set();
+            resetSummary();
+            clearCanvas();
         }
 
         // --- Geometry Helpers for Outward Directions ---
         function getEdgeOutwardNormal(p1, p2, oppositeVertex) {
-            let dx = p2.x - p1.x;
-            let dy = p2.y - p1.y;
-            let len = Math.hypot(dx, dy) || 1;
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy) || 1;
             let nx = -dy / len;
             let ny = dx / len;
-            let midX = (p1.x + p2.x) / 2;
-            let midY = (p1.y + p2.y) / 2;
-            let toMidX = midX - oppositeVertex.x;
-            let toMidY = midY - oppositeVertex.y;
-            if (nx * toMidX + ny * toMidY < 0) {
-                nx = -nx;
-                ny = -ny;
-            }
+            const toMidX = (p1.x + p2.x) / 2 - oppositeVertex.x;
+            const toMidY = (p1.y + p2.y) / 2 - oppositeVertex.y;
+            if (nx * toMidX + ny * toMidY < 0) { nx = -nx; ny = -ny; }
             return { x: nx, y: ny };
         }
 
         function getVertexOutwardBisector(v, p1, p2) {
-            let d1x = p1.x - v.x, d1y = p1.y - v.y;
-            let len1 = Math.hypot(d1x, d1y) || 1;
-            let u1x = d1x / len1, u1y = d1y / len1;
-
-            let d2x = p2.x - v.x, d2y = p2.y - v.y;
-            let len2 = Math.hypot(d2x, d2y) || 1;
-            let u2x = d2x / len2, u2y = d2y / len2;
-
-            let sumX = u1x + u2x;
-            let sumY = u1y + u2y;
-            let sumLen = Math.hypot(sumX, sumY);
-
-            if (sumLen < 0.001) {
-                return { x: -u1y, y: u1x };
-            }
+            const d1x = p1.x - v.x, d1y = p1.y - v.y;
+            const len1 = Math.hypot(d1x, d1y) || 1;
+            const u1x = d1x / len1, u1y = d1y / len1;
+            const d2x = p2.x - v.x, d2y = p2.y - v.y;
+            const len2 = Math.hypot(d2x, d2y) || 1;
+            const u2x = d2x / len2, u2y = d2y / len2;
+            const sumX = u1x + u2x;
+            const sumY = u1y + u2y;
+            const sumLen = Math.hypot(sumX, sumY);
+            if (sumLen < 0.001) return { x: -u1y, y: u1x };
             return { x: -sumX / sumLen, y: -sumY / sumLen };
         }
 
-        // --- Streamlined Parallel & Upright Badge Drawers ---
-        function drawParallelBadge(text, p1, p2, offsetDist, outwardNormal, options = {}) {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            const frac = options.frac !== undefined ? options.frac : 0.5;
-            const midX = p1.x + (p2.x - p1.x) * frac;
-            const midY = p1.y + (p2.y - p1.y) * frac;
-
-            const posX = midX + outwardNormal.x * offsetDist;
-            const posY = midY + outwardNormal.y * offsetDist;
-
-            // Compute angle of segment p1 -> p2
-            const dx = p2.x - p1.x;
-            const dy = p2.y - p1.y;
-            let angle = Math.atan2(dy, dx);
-
-            // Keep text always readable (-90deg to +90deg)
-            if (angle > Math.PI / 2) {
-                angle -= Math.PI;
-            } else if (angle <= -Math.PI / 2) {
-                angle += Math.PI;
-            }
-
-            ctx.save();
-            ctx.translate(posX, posY);
-            ctx.rotate(angle);
-
-            const font = options.font || '700 11px Outfit, sans-serif';
-            ctx.font = font;
-            const metrics = ctx.measureText(text);
-            const textW = Math.ceil(metrics.width);
-            const textH = 11;
-            const padX = 6;
-            const padY = 2;
-            const radius = 4;
-
-            const rectX = -textW / 2 - padX;
-            const rectY = -textH / 2 - padY;
-            const rectW = textW + padX * 2;
-            const rectH = textH + padY * 2;
-
-            ctx.beginPath();
-            if (ctx.roundRect) {
-                ctx.roundRect(rectX, rectY, rectW, rectH, radius);
-            } else {
-                ctx.rect(rectX, rectY, rectW, rectH);
-            }
-            ctx.fillStyle = options.bgColor || (isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.92)');
-            ctx.fill();
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = options.borderColor || (isLight ? 'rgba(15, 23, 42, 0.15)' : 'rgba(71, 85, 105, 0.8)');
-            ctx.stroke();
-
-            ctx.fillStyle = options.color || (isLight ? '#0f172a' : '#f8fafc');
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(text, 0, 0.5);
-
-            ctx.restore();
-        }
-
-        function drawUprightBadge(text, x, y, options = {}) {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-            const font = options.font || '700 11px Outfit, sans-serif';
-            ctx.font = font;
-            const metrics = ctx.measureText(text);
-            const textW = Math.ceil(metrics.width);
-            const textH = 11;
-            const padX = 6;
-            const padY = 2;
-
+        // --- Badge Drawers ---
+        function drawBadgeBox(text, x, y, options, defaultBorder, defaultColor) {
+            const isLight = isLightTheme();
+            ctx.font = options.font || '700 11px Outfit, sans-serif';
+            const textW = Math.ceil(ctx.measureText(text).width);
+            const textH = 11, padX = 6, padY = 2;
             const rectX = x - textW / 2 - padX;
             const rectY = y - textH / 2 - padY;
-            const rectW = textW + padX * 2;
-            const rectH = textH + padY * 2;
-
             ctx.beginPath();
-            if (ctx.roundRect) {
-                ctx.roundRect(rectX, rectY, rectW, rectH, 4);
-            } else {
-                ctx.rect(rectX, rectY, rectW, rectH);
-            }
+            if (ctx.roundRect) ctx.roundRect(rectX, rectY, textW + padX * 2, textH + padY * 2, 4);
+            else ctx.rect(rectX, rectY, textW + padX * 2, textH + padY * 2);
             ctx.fillStyle = options.bgColor || (isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(15, 23, 42, 0.92)');
             ctx.fill();
             ctx.lineWidth = 1;
-            ctx.strokeStyle = options.borderColor || (isLight ? 'rgba(79, 70, 229, 0.4)' : 'rgba(99, 102, 241, 0.8)');
+            ctx.strokeStyle = options.borderColor || defaultBorder;
             ctx.stroke();
-
-            ctx.fillStyle = options.color || (isLight ? '#312e81' : '#ffffff');
+            ctx.fillStyle = options.color || defaultColor;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(text, x, y + 0.5);
         }
 
+        function drawParallelBadge(text, p1, p2, offsetDist, outwardNormal, options = {}) {
+            const isLight = isLightTheme();
+            const frac = options.frac !== undefined ? options.frac : 0.5;
+            const posX = p1.x + (p2.x - p1.x) * frac + outwardNormal.x * offsetDist;
+            const posY = p1.y + (p2.y - p1.y) * frac + outwardNormal.y * offsetDist;
+
+            let angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+            if (angle > Math.PI / 2) angle -= Math.PI;
+            else if (angle <= -Math.PI / 2) angle += Math.PI;
+
+            ctx.save();
+            ctx.translate(posX, posY);
+            ctx.rotate(angle);
+            drawBadgeBox(text, 0, 0, options,
+                isLight ? 'rgba(15, 23, 42, 0.15)' : 'rgba(71, 85, 105, 0.8)',
+                isLight ? '#0f172a' : '#f8fafc');
+            ctx.restore();
+        }
+
+        function drawUprightBadge(text, x, y, options = {}) {
+            const isLight = isLightTheme();
+            drawBadgeBox(text, x, y, options,
+                isLight ? 'rgba(79, 70, 229, 0.4)' : 'rgba(99, 102, 241, 0.8)',
+                isLight ? '#312e81' : '#ffffff');
+        }
+
         // --- Visual / Drawing Engine ---
-        function drawTriangle(vals) {
-            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        function drawTriangle(vals, opts = {}) {
+            const ref = !!opts.ref;
+            const isLight = isLightTheme();
             const { a, b, c, A, B, C } = vals;
             const w = canvasWrapper.clientWidth;
             const h = canvasWrapper.clientHeight;
-            
+
             ctx.clearRect(0, 0, w, h);
-            
-            let ptA = { x: 0, y: 0 };
-            let ptC = { x: b, y: 0 };
-            let ptB = { x: b - a * cosD(C), y: -a * sinD(C) };
+            ctx.save();
+            if (ref) ctx.globalAlpha = 0.5;
 
-            let minX = Math.min(ptA.x, ptB.x, ptC.x);
-            let maxX = Math.max(ptA.x, ptB.x, ptC.x);
-            let minY = Math.min(ptA.y, ptB.y, ptC.y);
-            let maxY = Math.max(ptA.y, ptB.y, ptC.y);
+            const ptA = { x: 0, y: 0 };
+            const ptC = { x: b, y: 0 };
+            const ptB = { x: b - a * cosD(C), y: -a * sinD(C) };
 
-            let triWidth = maxX - minX;
-            let triHeight = maxY - minY;
+            const minX = Math.min(ptA.x, ptB.x, ptC.x);
+            const maxX = Math.max(ptA.x, ptB.x, ptC.x);
+            const minY = Math.min(ptA.y, ptB.y, ptC.y);
+            const maxY = Math.max(ptA.y, ptB.y, ptC.y);
+            const triWidth = maxX - minX;
+            const triHeight = maxY - minY;
 
-            let padding = 65; 
-            let scale = Math.min((w - padding * 2) / (triWidth || 1), (h - padding * 2) / (triHeight || 1));
+            const padding = w < 420 ? 50 : 65;
+            const scale = Math.max(0.0001, Math.min((w - padding * 2) / (triWidth || 1), (h - padding * 2) / (triHeight || 1)));
+            const offsetX = (w - triWidth * scale) / 2 - minX * scale;
+            const offsetY = (h - triHeight * scale) / 2 - minY * scale;
+            const tf = pt => ({ x: pt.x * scale + offsetX, y: pt.y * scale + offsetY });
 
-            let offsetX = (w - (triWidth * scale)) / 2 - (minX * scale);
-            let offsetY = (h - (triHeight * scale)) / 2 - (minY * scale);
+            const tA = tf(ptA), tB = tf(ptB), tC = tf(ptC);
 
-            const tf = pt => ({
-                x: pt.x * scale + offsetX,
-                y: pt.y * scale + offsetY
-            });
-
-            let tA = tf(ptA);
-            let tB = tf(ptB);
-            let tC = tf(ptC);
-
-            // 1. Draw Triangle Outline & Background
+            // 1. Triangle outline & fill
             ctx.beginPath();
             ctx.moveTo(tA.x, tA.y);
             ctx.lineTo(tC.x, tC.y);
             ctx.lineTo(tB.x, tB.y);
             ctx.closePath();
-            
             ctx.fillStyle = isLight ? 'rgba(79, 70, 229, 0.08)' : 'rgba(99, 102, 241, 0.12)';
             ctx.fill();
             ctx.lineWidth = 2.5;
             ctx.strokeStyle = isLight ? '#4f46e5' : '#6366f1';
             ctx.stroke();
 
-            // Right Angle Indicator
-            const drawRightAngleIndicator = (targetVertex, v1, v2, color = '#f59e0b') => {
-                let sqSize = 12;
-                let dx1 = v1.x - targetVertex.x, dy1 = v1.y - targetVertex.y;
-                let len1 = Math.hypot(dx1, dy1) || 1;
-                let dir1 = { x: dx1 / len1, y: dy1 / len1 };
-
-                let dx2 = v2.x - targetVertex.x, dy2 = v2.y - targetVertex.y;
-                let len2 = Math.hypot(dx2, dy2) || 1;
-                let dir2 = { x: dx2 / len2, y: dy2 / len2 };
-
+            // Right angle indicator
+            const drawRightAngleIndicator = (v, v1, v2, color) => {
+                const sq = 12;
+                const l1 = Math.hypot(v1.x - v.x, v1.y - v.y) || 1;
+                const l2 = Math.hypot(v2.x - v.x, v2.y - v.y) || 1;
+                const d1 = { x: (v1.x - v.x) / l1, y: (v1.y - v.y) / l1 };
+                const d2 = { x: (v2.x - v.x) / l2, y: (v2.y - v.y) / l2 };
                 ctx.beginPath();
-                ctx.moveTo(targetVertex.x + dir1.x * sqSize, targetVertex.y + dir1.y * sqSize);
-                ctx.lineTo(targetVertex.x + dir1.x * sqSize + dir2.x * sqSize, targetVertex.y + dir1.y * sqSize + dir2.x * sqSize);
-                ctx.lineTo(targetVertex.x + dir2.x * sqSize, targetVertex.y + dir2.y * sqSize);
+                ctx.moveTo(v.x + d1.x * sq, v.y + d1.y * sq);
+                ctx.lineTo(v.x + d1.x * sq + d2.x * sq, v.y + d1.y * sq + d2.y * sq);
+                ctx.lineTo(v.x + d2.x * sq, v.y + d2.y * sq);
                 ctx.strokeStyle = color;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
@@ -1297,35 +1357,28 @@ Type: ${resType.innerText}`;
             else if (Math.abs(A - 90) < 0.1) drawRightAngleIndicator(tA, tB, tC, '#f59e0b');
             else if (Math.abs(B - 90) < 0.1) drawRightAngleIndicator(tB, tA, tC, '#f59e0b');
 
-            // 2. Foot of Altitude (D) & Midpoint (M) along side AB
-            let dxAB_m = ptB.x - ptA.x;
-            let dyAB_m = ptB.y - ptA.y;
-            let lenAB_sq = dxAB_m * dxAB_m + dyAB_m * dyAB_m;
-            let t_proj = ((ptC.x - ptA.x) * dxAB_m + (ptC.y - ptA.y) * dyAB_m) / (lenAB_sq || 1);
-            let ptD = { x: ptA.x + t_proj * dxAB_m, y: ptA.y + t_proj * dyAB_m };
-            let tD = tf(ptD);
+            // 2. Foot of altitude (D) & midpoint (M) on side AB (= c)
+            const dxAB = ptB.x - ptA.x, dyAB = ptB.y - ptA.y;
+            const lenAB2 = dxAB * dxAB + dyAB * dyAB;
+            const tProj = ((ptC.x - ptA.x) * dxAB + (ptC.y - ptA.y) * dyAB) / (lenAB2 || 1);
+            const tD = tf({ x: ptA.x + tProj * dxAB, y: ptA.y + tProj * dyAB });
+            const tM = tf({ x: (ptA.x + ptB.x) / 2, y: (ptA.y + ptB.y) / 2 });
 
-            let ptM = { x: (ptA.x + ptB.x) / 2, y: (ptA.y + ptB.y) / 2 };
-            let tM = tf(ptM);
+            const area = 0.5 * b * c * sinD(A);
+            const altitudeVal = (2 * area) / c;
+            const medianVal = 0.5 * Math.sqrt(Math.max(0, 2 * a * a + 2 * b * b - c * c));
+            const showAlt = !ref && chkAltitude.checked;
+            const showMed = !ref && chkMedian.checked;
+            const footOnVertex = Math.abs(tProj) < 1e-6 || Math.abs(tProj - 1) < 1e-6;
 
-            let area = 0.5 * Math.abs(ptA.x * (ptC.y - ptB.y) + ptC.x * (ptB.y - ptA.y) + ptB.x * (ptA.y - ptC.y));
-            let altitudeVal = (2 * area) / c;
-            let medianVal = 0.5 * Math.sqrt(Math.max(0, 2 * a * a + 2 * b * b - c * c));
-
-            // 3. Draw Auxiliary Lines (Altitude & Median)
-            if (chkAltitude.checked) {
-                if (t_proj < 0) {
+            // 3. Auxiliary lines
+            if (showAlt) {
+                if (tProj < 0 || tProj > 1) {
+                    // Extend side c to reach the altitude foot (obtuse case)
                     ctx.beginPath();
                     ctx.setLineDash([3, 3]);
-                    ctx.moveTo(tA.x, tA.y);
-                    ctx.lineTo(tD.x, tD.y);
-                    ctx.strokeStyle = isLight ? '#94a3b8' : '#64748b';
-                    ctx.lineWidth = 1.2;
-                    ctx.stroke();
-                } else if (t_proj > 1) {
-                    ctx.beginPath();
-                    ctx.setLineDash([3, 3]);
-                    ctx.moveTo(tB.x, tB.y);
+                    const from = tProj < 0 ? tA : tB;
+                    ctx.moveTo(from.x, from.y);
                     ctx.lineTo(tD.x, tD.y);
                     ctx.strokeStyle = isLight ? '#94a3b8' : '#64748b';
                     ctx.lineWidth = 1.2;
@@ -1341,26 +1394,32 @@ Type: ${resType.innerText}`;
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                // Right angle square at foot D
-                let sqSize = 8;
-                let dx_base = tB.x - tA.x, dy_base = tB.y - tA.y;
-                let len_base = Math.hypot(dx_base, dy_base) || 1;
-                let u_base = { x: dx_base / len_base, y: dy_base / len_base };
-                
-                let dx_alt = tC.x - tD.x, dy_alt = tC.y - tD.y;
-                let len_alt = Math.hypot(dx_alt, dy_alt) || 1;
-                let u_alt = { x: dx_alt / len_alt, y: dy_alt / len_alt };
+                if (!footOnVertex) {
+                    const sq = 8;
+                    const lb = Math.hypot(tB.x - tA.x, tB.y - tA.y) || 1;
+                    let ub = { x: (tB.x - tA.x) / lb, y: (tB.y - tA.y) / lb };
+                    // Point the square back toward the triangle side
+                    const toward = tProj > 0.5 ? -1 : 1;
+                    ub = { x: ub.x * toward, y: ub.y * toward };
+                    const la = Math.hypot(tC.x - tD.x, tC.y - tD.y) || 1;
+                    const ua = { x: (tC.x - tD.x) / la, y: (tC.y - tD.y) / la };
+                    ctx.beginPath();
+                    ctx.moveTo(tD.x + ub.x * sq, tD.y + ub.y * sq);
+                    ctx.lineTo(tD.x + ub.x * sq + ua.x * sq, tD.y + ub.y * sq + ua.y * sq);
+                    ctx.lineTo(tD.x + ua.x * sq, tD.y + ua.y * sq);
+                    ctx.strokeStyle = isLight ? '#db2777' : '#ec4899';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
 
+                // Foot point D
                 ctx.beginPath();
-                ctx.moveTo(tD.x + u_base.x * sqSize, tD.y + u_base.y * sqSize);
-                ctx.lineTo(tD.x + u_base.x * sqSize + u_alt.x * sqSize, tD.y + u_base.y * sqSize + u_alt.y * sqSize);
-                ctx.lineTo(tD.x + u_alt.x * sqSize, tD.y + u_alt.y * sqSize);
-                ctx.strokeStyle = isLight ? '#db2777' : '#ec4899';
-                ctx.lineWidth = 1.2;
-                ctx.stroke();
+                ctx.arc(tD.x, tD.y, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = isLight ? '#db2777' : '#ec4899';
+                ctx.fill();
             }
 
-            if (chkMedian.checked) {
+            if (showMed) {
                 ctx.beginPath();
                 ctx.setLineDash([2, 2]);
                 ctx.moveTo(tC.x, tC.y);
@@ -1370,42 +1429,30 @@ Type: ${resType.innerText}`;
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                // Small circle at midpoint M
                 ctx.beginPath();
                 ctx.arc(tM.x, tM.y, 3, 0, Math.PI * 2);
                 ctx.fillStyle = isLight ? '#0891b2' : '#06b6d4';
                 ctx.fill();
             }
 
-            // 4. Draw Side Badges (Compact & Rotated Parallel to Edges)
+            // 4. Side badges
             const nAB = getEdgeOutwardNormal(tA, tB, tC);
             const nBC = getEdgeOutwardNormal(tC, tB, tA);
             const nCA = getEdgeOutwardNormal(tA, tC, tB);
-
-            drawParallelBadge(`c = ${c.toFixed(2)}`, tA, tB, 18, nAB, {
+            const sideStyle = {
                 color: isLight ? '#0369a1' : '#38bdf8',
                 borderColor: isLight ? 'rgba(2, 132, 199, 0.3)' : 'rgba(56, 189, 248, 0.4)'
-            });
+            };
+            drawParallelBadge(ref ? 'c' : `c = ${c.toFixed(2)}`, tA, tB, 18, nAB, sideStyle);
+            drawParallelBadge(ref ? 'a' : `a = ${a.toFixed(2)}`, tC, tB, 18, nBC, sideStyle);
+            drawParallelBadge(ref ? 'b' : `b = ${b.toFixed(2)}`, tA, tC, 18, nCA, sideStyle);
 
-            drawParallelBadge(`a = ${a.toFixed(2)}`, tC, tB, 18, nBC, {
-                color: isLight ? '#0369a1' : '#38bdf8',
-                borderColor: isLight ? 'rgba(2, 132, 199, 0.3)' : 'rgba(56, 189, 248, 0.4)'
-            });
-
-            drawParallelBadge(`b = ${b.toFixed(2)}`, tA, tC, 18, nCA, {
-                color: isLight ? '#0369a1' : '#38bdf8',
-                borderColor: isLight ? 'rgba(2, 132, 199, 0.3)' : 'rgba(56, 189, 248, 0.4)'
-            });
-
-            // 5. Draw Auxiliary Badges
-            if (chkAltitude.checked) {
-                let dx = tD.x - tC.x, dy = tD.y - tC.y;
-                let len = Math.hypot(dx, dy) || 1;
+            // 5. Auxiliary badges (skip when the line is too short to label)
+            if (showAlt && altitudeVal * scale > 28) {
+                const dx = tD.x - tC.x, dy = tD.y - tC.y;
+                const len = Math.hypot(dx, dy) || 1;
                 let nx = -dy / len, ny = dx / len;
-                if (nx * (tM.x - tC.x) + ny * (tM.y - tC.y) > 0) {
-                    nx = -nx; ny = -ny;
-                }
-
+                if (nx * (tM.x - tC.x) + ny * (tM.y - tC.y) > 0) { nx = -nx; ny = -ny; }
                 drawParallelBadge(`h = ${altitudeVal.toFixed(2)}`, tC, tD, 12, { x: nx, y: ny }, {
                     frac: 0.45,
                     color: isLight ? '#be185d' : '#f472b6',
@@ -1413,14 +1460,11 @@ Type: ${resType.innerText}`;
                 });
             }
 
-            if (chkMedian.checked) {
-                let dx = tM.x - tC.x, dy = tM.y - tC.y;
-                let len = Math.hypot(dx, dy) || 1;
+            if (showMed && medianVal * scale > 28) {
+                const dx = tM.x - tC.x, dy = tM.y - tC.y;
+                const len = Math.hypot(dx, dy) || 1;
                 let nx = -dy / len, ny = dx / len;
-                if (nx * (tD.x - tC.x) + ny * (tD.y - tC.y) > 0) {
-                    nx = -nx; ny = -ny;
-                }
-
+                if (nx * (tD.x - tC.x) + ny * (tD.y - tC.y) > 0) { nx = -nx; ny = -ny; }
                 drawParallelBadge(`m = ${medianVal.toFixed(2)}`, tC, tM, 12, { x: nx, y: ny }, {
                     frac: 0.65,
                     color: isLight ? '#0e7490' : '#22d3ee',
@@ -1428,45 +1472,66 @@ Type: ${resType.innerText}`;
                 });
             }
 
-            // 6. Draw Vertex Badges (Compact)
-            const degLabel = val => currentUnit === 'deg' ? `${val.toFixed(1)}°` : `${deg2rad(val).toFixed(2)} rad`;
+            // 6. Vertex badges
+            const degLabel = val => currentUnit === 'deg' ? `${val.toFixed(1)}°` : `${deg2rad(val).toFixed(3)} rad`;
+            const vLabel = (name, val) => ref ? name : `${name}: ${degLabel(val)}`;
 
             const bisA = getVertexOutwardBisector(tA, tC, tB);
-            drawUprightBadge(`A: ${degLabel(A)}`, tA.x + bisA.x * 26, tA.y + bisA.y * 26);
-
+            drawUprightBadge(vLabel('A', A), tA.x + bisA.x * 26, tA.y + bisA.y * 26);
             const bisB = getVertexOutwardBisector(tB, tA, tC);
-            drawUprightBadge(`B: ${degLabel(B)}`, tB.x + bisB.x * 26, tB.y + bisB.y * 26);
-
+            drawUprightBadge(vLabel('B', B), tB.x + bisB.x * 26, tB.y + bisB.y * 26);
             const bisC = getVertexOutwardBisector(tC, tB, tA);
-            drawUprightBadge(`C: ${degLabel(C)}`, tC.x + bisC.x * 26, tC.y + bisC.y * 26);
+            drawUprightBadge(vLabel('C', C), tC.x + bisC.x * 26, tC.y + bisC.y * 26);
+
+            ctx.restore();
         }
 
         // --- Notifications ---
         function showError(msg) {
             alertBox.className = 'alert error';
+            alertBox.setAttribute('role', 'alert');
             alertBox.innerText = msg;
-            clearCanvas();
-            resetSummary();
         }
 
         function showWarning(msg) {
             alertBox.className = 'alert warning';
+            alertBox.setAttribute('role', 'status');
             alertBox.innerText = msg;
+        }
+
+        function renderAmbiguity() {
+            alertBox.className = 'alert warning';
+            alertBox.setAttribute('role', 'status');
+            alertBox.textContent = '';
+            const msg = document.createElement('div');
+            msg.textContent = 'Ambiguous case (SSA): two different triangles fit these inputs. Choose one:';
+            const row = document.createElement('div');
+            row.className = 'alt-row';
+            lastSolutions.forEach((sol, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn-secondary btn-sm alt-btn' + (i === solutionIndex ? ' active' : '');
+                btn.setAttribute('aria-pressed', i === solutionIndex ? 'true' : 'false');
+                btn.textContent = `#${i + 1}: A ${angleText(sol.A)} · B ${angleText(sol.B)} · C ${angleText(sol.C)}`;
+                btn.addEventListener('click', () => { solutionIndex = i; applySolution(); });
+                row.appendChild(btn);
+            });
+            alertBox.append(msg, row);
         }
 
         function clearErrors() {
             alertBox.className = 'alert hidden';
-            alertBox.innerText = '';
+            alertBox.textContent = '';
         }
 
         function clearCanvas() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
             canvasPlaceholder.style.display = 'block';
+            redraw();
         }
 
         // Initialize UI
         updateLabels();
-        resizeCanvas();
+        redraw();
     </script>
 </body>
 </html>
