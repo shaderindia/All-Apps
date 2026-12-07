@@ -1080,7 +1080,26 @@
       .log-footer .btn { width: 100%; }
       .results-total strong { font-size: 1.7rem; }
     }
+    /* Breakdown: always open on desktop, collapsible on phones */
+    .breakdown-details { margin-top: 10px; }
+    .breakdown-details > summary { list-style: none; display: none; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: .88rem; color: var(--primary-dark); padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--soft); min-height: 44px; }
+    .breakdown-details > summary::-webkit-details-marker { display: none; }
+    .breakdown-details > summary i { transition: transform .2s ease; }
+    .breakdown-details[open] > summary i { transform: rotate(180deg); }
+    .breakdown-details .pay-breakdown { margin-top: 0; }
+    .results-stats strong { white-space: nowrap; }
+    /* Quick-fill fits on one row on desktop */
+    @media (min-width: 641px) {
+      .quick-fill-bar { flex-wrap: nowrap; gap: 6px; }
+      .quick-fill-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 6px; }
+      .btn-quick-fill { min-height: 38px; padding: 6px 11px; font-size: .8rem; }
+    }
+    @media (max-width: 760px) {
+      .breakdown-details > summary { display: flex; }
+      .breakdown-details[open] .pay-breakdown { margin-top: 8px; }
+    }
   </style>
+  <link rel="stylesheet" href="suite.css?v=2"/>
 </head>
 <body>
   <main class="page-shell">
@@ -1090,9 +1109,9 @@
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Calculator options
         </a>
         <nav class="tool-switcher" aria-label="Calculator tools switcher">
-          <a href="app.html" id="tool-tab-salary" class="tool-tab active" aria-current="page"><i class="fa-solid fa-calculator" aria-hidden="true"></i> Salary Calculator</a>
-          <a href="hours.html" id="tool-tab-hours" class="tool-tab"><i class="fa-solid fa-clock" aria-hidden="true"></i> Hours Only</a>
-          <a href="attendance.html" id="tool-tab-attendance" class="tool-tab"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Attendance Sheet</a>
+          <a href="app.html" id="tool-tab-salary" class="tool-tab active" aria-current="page"><i class="fa-solid fa-calculator" aria-hidden="true"></i> <span class="tab-label">Salary Calculator</span><span class="tab-label-short">Salary</span></a>
+          <a href="hours.html" id="tool-tab-hours" class="tool-tab"><i class="fa-solid fa-clock" aria-hidden="true"></i> <span class="tab-label">Hours Only</span><span class="tab-label-short">Hours</span></a>
+          <a href="attendance.html" id="tool-tab-attendance" class="tool-tab"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> <span class="tab-label">Attendance Sheet</span><span class="tab-label-short">Attendance</span></a>
         </nav>
       </div>
       <div class="hero-content">
@@ -1164,10 +1183,13 @@
           <div class="results-stats">
             <div><span>Hours</span><strong id="summary-hours">0 hrs</strong></div>
             <div><span>Days worked</span><strong id="summary-days">0</strong></div>
-            <div><span>Hourly rate</span><strong id="hourly-rate">0.00 RON</strong></div>
+            <div><span>RON / hour</span><strong id="hourly-rate">0.00</strong></div>
           </div>
           <div id="salary-alert" class="salary-alert" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>Enter your base salary to see your pay.</span></div>
-          <div class="pay-breakdown" id="pay-breakdown" aria-label="Pay breakdown" aria-live="polite"></div>
+          <details class="breakdown-details" id="breakdown-details" open>
+            <summary>Pay breakdown <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+            <div class="pay-breakdown" id="pay-breakdown" aria-label="Pay breakdown" aria-live="polite"></div>
+          </details>
           <div class="results-actions">
             <button class="btn" type="button" id="report-btn" aria-haspopup="dialog"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Preview A4 report</button>
             <div class="results-actions-row">
@@ -2009,7 +2031,7 @@
       const { hourlyRate, totalHours, weekdayHours, weekendHours, holidayHours, nightHours, cShiftHours, daysWorked, gross } = result;
       const salaryInINR = convertSalaryToINR(gross);
       state.lastSalary = { ...result, totalWeekdayHours: weekdayHours, totalWeekendHours: weekendHours, totalNightHours: nightHours, totalCShiftHours: cShiftHours, calculatedSalary: gross, salaryInINR };
-      $('#hourly-rate').textContent = `${formatNumber(hourlyRate)} RON/h`;
+      $('#hourly-rate').textContent = formatNumber(hourlyRate);
       $('#total-salary').textContent = `${formatNumber(gross)} RON`;
       $('#summary-hours').textContent = `${hoursLabel(totalHours)} hrs`;
       $('#summary-days').textContent = String(daysWorked);
@@ -2030,15 +2052,17 @@
     function renderPayBreakdown(result) {
       const panel = $('#pay-breakdown');
       if (!panel) return;
+      const details = $('#breakdown-details');
+      if (details) details.hidden = !result.totalHours;
       if (!result.totalHours) { panel.innerHTML = ''; return; }
       const items = [
         ['Weekday hours', `${hoursLabel(result.weekdayHours)} h`],
-        ['Weekend hours', `${hoursLabel(result.weekendHours)} h`],
+        result.weekendHours ? ['Weekend hours', `${hoursLabel(result.weekendHours)} h`] : null,
         result.holidayHours ? ['Holiday hours', `${hoursLabel(result.holidayHours)} h`] : null,
         result.nightHours ? ['Night hours', `${hoursLabel(result.nightHours)} h`] : null,
         result.cShiftHours ? ['C shift hours', `${hoursLabel(result.cShiftHours)} h`] : null,
         result.otShiftHours ? ['OT shift hours', `${hoursLabel(result.otShiftHours)} h`] : null,
-        ['Shift premiums', `+${formatNumber(result.premiumPay)} RON`, result.premiumPay > 0 ? 'pb-pos' : ''],
+        result.premiumPay > 0.004 ? ['Shift premiums', `+${formatNumber(result.premiumPay)} RON`, 'pb-pos'] : null,
         ['Avg. paid rate', `${formatNumber(result.effectiveHourlyRate)} RON/h`],
         (parseFloat($('#fixedBaseHours').value) || 0) > 0
           ? [result.extraHours >= 0 ? 'Above base hours' : 'Below base hours', `${result.extraHours >= 0 ? '+' : '−'}${hoursLabel(Math.abs(result.extraHours))} h`, result.extraHours > 0 ? 'pb-pos' : (result.extraHours < 0 ? 'pb-neg' : '')]
@@ -2366,6 +2390,10 @@
     document.addEventListener('DOMContentLoaded', () => {
       bindStaticEvents();
       updateDate();
+      const phoneQuery = window.matchMedia('(max-width: 760px)');
+      const syncBreakdown = () => { const d = $('#breakdown-details'); if (d) d.open = !phoneQuery.matches; };
+      syncBreakdown();
+      phoneQuery.addEventListener?.('change', syncBreakdown);
       restoreRatePreference();
 
       const urlParams = new URLSearchParams(window.location.search);

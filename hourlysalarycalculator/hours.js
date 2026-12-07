@@ -142,9 +142,19 @@
     }, 500);
   }
 
+  function holidayFor(month, day) {
+    if (!window.ShaderSalary) return '';
+    try {
+      const salaryData = JSON.parse(store.getItem(`calendarData_${month}`) || 'null');
+      if (salaryData && salaryData.useHolidays === false) return '';
+    } catch {}
+    return window.ShaderSalary.holidayName(month, day);
+  }
+
   function applyQuickFill(action) {
     if (!state.month || !math.isMonthKey(state.month)) return showToast('Please select a valid month first.');
     const count = math.getMonthDays(state.month);
+    let skippedHolidays = 0;
 
     for (let day = 1; day <= count; day++) {
       const weekday = math.dayOfWeek(state.month, day);
@@ -152,6 +162,7 @@
       const hoursSelect = $(`#hours-${day}`);
       const shiftSelect = $(`#shift-${day}`);
       if (!hoursSelect || !shiftSelect) continue;
+      if (action.startsWith('weekdays-') && holidayFor(state.month, day)) { skippedHolidays++; continue; }
 
       if (action === 'weekdays-8') {
         if (!isWeekend) {
@@ -181,9 +192,10 @@
     }
     markChanged();
 
-    if (action === 'weekdays-8') showToast('Set weekdays to 8h shifts.');
-    else if (action === 'weekdays-12-day') showToast('Set weekdays to 12h Day shifts.');
-    else if (action === 'weekdays-12-night') showToast('Set weekdays to 12h Night shifts.');
+    const holidayNote = skippedHolidays ? ` ${skippedHolidays} public holiday${skippedHolidays === 1 ? '' : 's'} left empty.` : '';
+    if (action === 'weekdays-8') showToast(`Set weekdays to 8h shifts.${holidayNote}`);
+    else if (action === 'weekdays-12-day') showToast(`Set weekdays to 12h Day shifts.${holidayNote}`);
+    else if (action === 'weekdays-12-night') showToast(`Set weekdays to 12h Night shifts.${holidayNote}`);
     else if (action === 'weekends-off') showToast('Set weekends to Off.');
     else if (action === 'clear-all') showToast('Cleared month entries.');
   }
@@ -253,13 +265,13 @@
       card.querySelectorAll('.quick-pill').forEach(pill => {
         const pHours = pill.dataset.hours;
         const pShift = pill.dataset.shift;
-        const isMatch = (pHours === String(hours) && (pShift === shift || (!shift && hours === 0 && pShift === '0')));
+        const isMatch = hoursSelect?.value !== '' && pHours === String(hours) && (pShift === shift || (!shift && hours === 0 && pShift === '0'));
         pill.classList.toggle('active', isMatch);
       });
 
       const chip = $(`#hours-chip-${day}`);
       if (chip) {
-        chip.textContent = hours > 0 ? `${hours} hrs` : (isOff ? 'Off (0h)' : '0 hrs');
+        chip.textContent = hours > 0 ? `${hours} hrs` : (isOff ? 'Off' : '—');
         chip.style.opacity = hours > 0 ? '1' : '0.6';
       }
     }
@@ -322,30 +334,32 @@
       for (let day = 1; day <= count; day++) {
         const weekday = math.dayOfWeek(month, day), weekend = weekday === 0 || weekday === 6;
         const weekdayName = weekdayNames[weekday];
+        const holiday = holidayFor(month, day);
         cardsHtml += `
-          <div class="work-card ${weekend ? 'is-weekend' : ''}" id="card-day-${day}" data-day="${day}">
+          <div class="work-card ${weekend ? 'is-weekend' : ''} ${holiday ? 'is-holiday' : ''}" id="card-day-${day}" data-day="${day}">
             <div class="work-card-header">
               <div class="work-card-date">
                 <span>${day} ${weekdayName}</span>
-                <span class="work-card-badge ${weekend ? 'badge-weekend' : 'badge-weekday'}">${weekend ? 'Weekend' : 'Weekday'}</span>
+                ${holiday ? '<span class="work-card-badge badge-holiday">Holiday</span>' : (weekend ? '<span class="work-card-badge badge-weekend">Weekend</span>' : '')}
               </div>
-              <span class="daily-hours-chip" id="hours-chip-${day}">0 hrs</span>
+              <span class="daily-hours-chip" id="hours-chip-${day}">—</span>
             </div>
+            ${holiday ? `<div class="holiday-name">${escapeHTML(holiday)}</div>` : ''}
             <div class="quick-shifts-row" role="group" aria-label="Quick shift presets for day ${day}">
-              <button type="button" class="quick-pill pill-off" data-day="${day}" data-hours="0" data-shift="0">Off (0h)</button>
+              <button type="button" class="quick-pill pill-off" data-day="${day}" data-hours="0" data-shift="0">Off</button>
               <button type="button" class="quick-pill" data-day="${day}" data-hours="8" data-shift="8">8h Day</button>
               <button type="button" class="quick-pill" data-day="${day}" data-hours="12" data-shift="Day">12h Day</button>
               <button type="button" class="quick-pill" data-day="${day}" data-hours="12" data-shift="Night">12h Night</button>
             </div>
             <div class="card-inputs-row">
               <div>
-                <label for="hours-${day}">Hours Worked</label>
+                <label class="sr-only" for="hours-${day}">Hours worked on day ${day}</label>
                 <select id="hours-${day}" class="hours-select" data-day="${day}">
                   ${hoursOptions}
                 </select>
               </div>
               <div>
-                <label for="shift-${day}">Shift Type</label>
+                <label class="sr-only" for="shift-${day}">Shift on day ${day}</label>
                 <select id="shift-${day}" class="shift-select" data-day="${day}">
                   ${shiftOptions}
                 </select>
@@ -361,7 +375,8 @@
       for (let i = 0; i < firstDay; i++) html += '<td class="empty-day" aria-hidden="true"></td>';
       for (let day = 1; day <= count; day++) {
         const weekday = math.dayOfWeek(month, day), weekend = weekday === 0 || weekday === 6;
-        html += `<td class="${weekend ? 'weekend' : ''}"><div class="calendar-day"><div class="day-number"><span>${day}</span>${weekend ? '<span class="weekend-label">Weekend</span>' : ''}</div><div class="day-inputs"><label class="sr-only" for="hours-${day}">Hours for day ${day}</label><select id="hours-${day}" class="hours-select" data-day="${day}">${hoursOptions}</select><label class="sr-only" for="shift-${day}">Shift for day ${day}</label><select id="shift-${day}" class="shift-select" data-day="${day}">${shiftOptions}</select></div></div></td>`;
+        const holiday = holidayFor(month, day);
+        html += `<td class="${weekend ? 'weekend' : ''} ${holiday ? 'holiday' : ''}"${holiday ? ` title="${escapeHTML(holiday)}"` : ''}><div class="calendar-day"><div class="day-number"><span>${day}</span>${holiday ? '<span class="holiday-label">Holiday</span>' : (weekend ? '<span class="weekend-label">Weekend</span>' : '')}</div><div class="day-inputs"><label class="sr-only" for="hours-${day}">Hours for day ${day}</label><select id="hours-${day}" class="hours-select" data-day="${day}">${hoursOptions}</select><label class="sr-only" for="shift-${day}">Shift for day ${day}</label><select id="shift-${day}" class="shift-select" data-day="${day}">${shiftOptions}</select></div></div></td>`;
         if ((firstDay + day) % 7 === 0 && day < count) html += '</tr><tr>';
       }
       for (let i = 0; i < (7 - (firstDay + count) % 7) % 7; i++) html += '<td class="empty-day" aria-hidden="true"></td>';
@@ -751,7 +766,7 @@
 
     // Quick-fill buttons
     $$('.btn-quick-fill').forEach(btn => {
-      btn.addEventListener('click', () => applyQuickFill(btn.dataset.action));
+      btn.addEventListener('click', () => (btn.dataset.action === 'clear-all' ? $('#clear-dialog').showModal() : applyQuickFill(btn.dataset.action)));
     });
 
     // Sticky floating summary bar

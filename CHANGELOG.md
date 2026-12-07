@@ -1,5 +1,14 @@
 # Salary Calculator - Changelog
 
+## Version 2.3 - December 7, 2026
+
+### UI
+- Shared `suite.css` so the Salary, Hours Only and Attendance pages match: one horizontal tool-tab row everywhere, with short labels (Salary / Hours / Attendance) on phones so all three tabs fit.
+- Hours Only page: Romanian public holidays marked in cards and grid (follows the Salary page's on/off switch per month), weekday Quick-fill skips holidays, compact day cards (~15% shorter page), swipeable Quick-fill row on phones, decorative banner removed, "Clear Month" asks first.
+- Hours Only page: unlogged days no longer show "Off" as selected; empty days show "—" instead of "0 hrs".
+- Attendance page: "Synced" tags sit beside their labels instead of stretching across the form.
+- Salary page: pay breakdown folds into a "Pay breakdown" button on phones; zero-value rows (weekend hours, shift premiums) are hidden; hourly rate no longer wraps; Quick-fill fits on one row on desktop.
+
 ## Version 2.2.1 - December 7, 2026
 
 ### Fixed
