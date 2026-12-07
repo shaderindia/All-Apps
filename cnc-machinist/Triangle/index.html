@@ -783,6 +783,16 @@ footer a { color: var(--accent); text-decoration: none; }
 
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
         const rightAngleValue = () => currentUnit === 'deg' ? '90' : (Math.PI / 2).toFixed(6);
+        // Show small values with significant digits instead of rounding them to 0.0000
+        const fmtNum = (x, dp = 4) => {
+            if (!isFinite(x)) return '-';
+            if (x === 0 || Math.abs(x) >= 1) return x.toFixed(dp);
+            return String(+x.toPrecision(dp + 1));
+        };
+        const fmtField = x => +(Math.abs(x) >= 1 ? x.toFixed(4) : x.toPrecision(6));
+        const angleLimit = () => currentUnit === 'deg' ? '180°' : 'π (3.141593 rad)';
+        const angleSumText = deg => currentUnit === 'deg' ? `${deg.toFixed(3)}°` : `${deg2rad(deg).toFixed(6)} rad`;
+        const isRightAngle = deg => Math.abs(deg - 90) < 1e-4;
         const angleText = deg => currentUnit === 'deg' ? `${deg.toFixed(2)}°` : `${deg2rad(deg).toFixed(4)} rad`;
 
         function updateLabels() {
@@ -881,7 +891,7 @@ footer a { color: var(--accent); text-decoration: none; }
             });
             clearErrors();
             resetResult();
-            inputs.a.focus();
+            if (window.matchMedia && matchMedia('(pointer: fine)').matches) inputs.a.focus();
         });
 
         solveBtn.addEventListener('click', () => {
@@ -910,7 +920,7 @@ footer a { color: var(--accent); text-decoration: none; }
             }
             const r = lastResult;
             const summaryText = `--- Triangle Solution (SHADER7) ---
-Sides: a = ${r.a.toFixed(4)}, b = ${r.b.toFixed(4)}, c = ${r.c.toFixed(4)}
+Sides: a = ${fmtNum(r.a)}, b = ${fmtNum(r.b)}, c = ${fmtNum(r.c)}
 Angles: A = ${angleText(r.A)}, B = ${angleText(r.B)}, C = ${angleText(r.C)}
 Altitude (h_c): ${res.altitude.innerText}
 Median (m_c): ${res.median.innerText}
@@ -945,8 +955,12 @@ Type: ${res.type.innerText}`;
             if (count >= 3 && sides >= 1) {
                 processAndSolve();
             } else {
-                clearErrors();
                 resetResult();
+                if (count >= 3 && sides === 0) {
+                    showWarning("Angles alone fix the shape but not the size — enter at least one side length.");
+                } else {
+                    clearErrors();
+                }
             }
         }
 
@@ -1060,7 +1074,7 @@ Type: ${res.type.innerText}`;
 
         function solveTriangle(given) {
             for (const k of ANGLES) {
-                if (given[k] != null && given[k] >= 180) return { error: `${NAMES[k]} must be less than 180°.` };
+                if (given[k] != null && given[k] >= 180) return { error: `${NAMES[k]} must be less than ${angleLimit()}.` };
             }
 
             const s = { ...given };
@@ -1069,7 +1083,10 @@ Type: ${res.type.innerText}`;
 
             if (knownAngles.length === 3) {
                 if (Math.abs(angleSum - 180) > ANGLE_TOL) {
-                    return { error: `Angles must add up to 180° (yours add up to ${angleSum.toFixed(3)}°).` };
+                    if (currentMode === 'right') {
+                        return { error: `In a right triangle, A + B must equal ${currentUnit === 'deg' ? '90°' : 'π/2 (1.570796 rad)'} (yours add up to ${angleSumText(angleSum - 90)}).` };
+                    }
+                    return { error: `Angles must add up to ${angleLimit()} (yours add up to ${angleSumText(angleSum)}).` };
                 }
             } else if (knownAngles.length === 2) {
                 if (angleSum >= 180 - 1e-9) {
@@ -1160,7 +1177,7 @@ Type: ${res.type.innerText}`;
                 if (isAngle) {
                     inputs[key].value = currentUnit === 'rad' ? +deg2rad(val).toFixed(6) : +val.toFixed(4);
                 } else {
-                    inputs[key].value = +val.toFixed(4);
+                    inputs[key].value = fmtField(val);
                 }
                 inputs[key].setAttribute('data-calculated', 'true');
             };
@@ -1185,7 +1202,7 @@ Type: ${res.type.innerText}`;
 
             let type;
             const maxAng = Math.max(A, B, C);
-            if (Math.abs(maxAng - 90) < 0.05) type = "Right";
+            if (isRightAngle(maxAng)) type = "Right";
             else if (maxAng > 90) type = "Obtuse";
             else type = "Acute";
 
@@ -1194,15 +1211,15 @@ Type: ${res.type.innerText}`;
             else if (eq(a, b) || eq(b, c) || eq(a, c)) type += ", Isosceles";
             else type += ", Scalene";
 
-            res.area.innerText = area.toFixed(4);
-            res.perimeter.innerText = perimeter.toFixed(4);
-            res.altitude.innerText = altitudeC.toFixed(4);
-            res.median.innerText = medianC.toFixed(4);
-            res.p.innerText = p.toFixed(4);
-            res.q.innerText = q.toFixed(4);
-            res.s.innerText = s.toFixed(4);
-            res.inradius.innerText = inradius.toFixed(4);
-            res.circumradius.innerText = circumradius.toFixed(4);
+            res.area.innerText = fmtNum(area);
+            res.perimeter.innerText = fmtNum(perimeter);
+            res.altitude.innerText = fmtNum(altitudeC);
+            res.median.innerText = fmtNum(medianC);
+            res.p.innerText = fmtNum(p);
+            res.q.innerText = fmtNum(q);
+            res.s.innerText = fmtNum(s);
+            res.inradius.innerText = fmtNum(inradius);
+            res.circumradius.innerText = fmtNum(circumradius);
             res.type.innerText = type;
         }
 
@@ -1304,7 +1321,7 @@ Type: ${res.type.innerText}`;
 
             ctx.clearRect(0, 0, w, h);
             ctx.save();
-            if (ref) ctx.globalAlpha = 0.5;
+            if (ref) ctx.globalAlpha = 0.75;
 
             const ptA = { x: 0, y: 0 };
             const ptC = { x: b, y: 0 };
@@ -1318,9 +1335,10 @@ Type: ${res.type.innerText}`;
             const triHeight = maxY - minY;
 
             const padding = w < 420 ? 50 : 65;
-            const scale = Math.max(0.0001, Math.min((w - padding * 2) / (triWidth || 1), (h - padding * 2) / (triHeight || 1)));
+            const padBottom = ref ? padding + 40 : padding;   // room for the placeholder caption
+            const scale = Math.max(0.0001, Math.min((w - padding * 2) / (triWidth || 1), (h - padding - padBottom) / (triHeight || 1)));
             const offsetX = (w - triWidth * scale) / 2 - minX * scale;
-            const offsetY = (h - triHeight * scale) / 2 - minY * scale;
+            const offsetY = padding + (h - padding - padBottom - triHeight * scale) / 2 - minY * scale;
             const tf = pt => ({ x: pt.x * scale + offsetX, y: pt.y * scale + offsetY });
 
             const tA = tf(ptA), tB = tf(ptB), tC = tf(ptC);
@@ -1353,9 +1371,9 @@ Type: ${res.type.innerText}`;
                 ctx.stroke();
             };
 
-            if (Math.abs(C - 90) < 0.1) drawRightAngleIndicator(tC, tA, tB, '#f59e0b');
-            else if (Math.abs(A - 90) < 0.1) drawRightAngleIndicator(tA, tB, tC, '#f59e0b');
-            else if (Math.abs(B - 90) < 0.1) drawRightAngleIndicator(tB, tA, tC, '#f59e0b');
+            if (isRightAngle(C)) drawRightAngleIndicator(tC, tA, tB, '#f59e0b');
+            else if (isRightAngle(A)) drawRightAngleIndicator(tA, tB, tC, '#f59e0b');
+            else if (isRightAngle(B)) drawRightAngleIndicator(tB, tA, tC, '#f59e0b');
 
             // 2. Foot of altitude (D) & midpoint (M) on side AB (= c)
             const dxAB = ptB.x - ptA.x, dyAB = ptB.y - ptA.y;
@@ -1443,9 +1461,9 @@ Type: ${res.type.innerText}`;
                 color: isLight ? '#0369a1' : '#38bdf8',
                 borderColor: isLight ? 'rgba(2, 132, 199, 0.3)' : 'rgba(56, 189, 248, 0.4)'
             };
-            drawParallelBadge(ref ? 'c' : `c = ${c.toFixed(2)}`, tA, tB, 18, nAB, sideStyle);
-            drawParallelBadge(ref ? 'a' : `a = ${a.toFixed(2)}`, tC, tB, 18, nBC, sideStyle);
-            drawParallelBadge(ref ? 'b' : `b = ${b.toFixed(2)}`, tA, tC, 18, nCA, sideStyle);
+            drawParallelBadge(ref ? 'c' : `c = ${fmtNum(c, 2)}`, tA, tB, 18, nAB, sideStyle);
+            drawParallelBadge(ref ? 'a' : `a = ${fmtNum(a, 2)}`, tC, tB, 18, nBC, sideStyle);
+            drawParallelBadge(ref ? 'b' : `b = ${fmtNum(b, 2)}`, tA, tC, 18, nCA, sideStyle);
 
             // 5. Auxiliary badges (skip when the line is too short to label)
             if (showAlt && altitudeVal * scale > 28) {
@@ -1453,7 +1471,7 @@ Type: ${res.type.innerText}`;
                 const len = Math.hypot(dx, dy) || 1;
                 let nx = -dy / len, ny = dx / len;
                 if (nx * (tM.x - tC.x) + ny * (tM.y - tC.y) > 0) { nx = -nx; ny = -ny; }
-                drawParallelBadge(`h = ${altitudeVal.toFixed(2)}`, tC, tD, 12, { x: nx, y: ny }, {
+                drawParallelBadge(`h = ${fmtNum(altitudeVal, 2)}`, tC, tD, 12, { x: nx, y: ny }, {
                     frac: 0.45,
                     color: isLight ? '#be185d' : '#f472b6',
                     borderColor: isLight ? 'rgba(219, 39, 119, 0.4)' : 'rgba(236, 72, 153, 0.7)'
@@ -1465,7 +1483,7 @@ Type: ${res.type.innerText}`;
                 const len = Math.hypot(dx, dy) || 1;
                 let nx = -dy / len, ny = dx / len;
                 if (nx * (tD.x - tC.x) + ny * (tD.y - tC.y) > 0) { nx = -nx; ny = -ny; }
-                drawParallelBadge(`m = ${medianVal.toFixed(2)}`, tC, tM, 12, { x: nx, y: ny }, {
+                drawParallelBadge(`m = ${fmtNum(medianVal, 2)}`, tC, tM, 12, { x: nx, y: ny }, {
                     frac: 0.65,
                     color: isLight ? '#0e7490' : '#22d3ee',
                     borderColor: isLight ? 'rgba(8, 145, 178, 0.4)' : 'rgba(6, 182, 212, 0.7)'
