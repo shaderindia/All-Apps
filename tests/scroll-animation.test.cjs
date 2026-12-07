@@ -28,12 +28,13 @@ test('contains exactly 240 serial, non-empty WebP frames', () => {
   }
 });
 
-test('binds the canvas, telemetry HUD, and animation controller in the page DOM', () => {
+test('binds the canvas and animation controller in the page DOM', () => {
   assert.match(html, /<canvas\s+id="cnc-bg-canvas"\s+class="cnc-bg-canvas"><\/canvas>/);
   assert.match(html, /class="cnc-bg-scroll-container"/);
-  assert.match(html, /id="cnc-bg-hud"/);
-  assert.match(html, /id="cnc-bg-hud-label"/);
-  assert.match(html, /id="cnc-bg-hud-tool"/);
+  // The frame-count telemetry HUD was removed in the glass redesign; the script must cope without it.
+  assert.doesNotMatch(html, /id="cnc-bg-hud"/);
+  assert.match(js, /if \(hudLabel\)/);
+  assert.match(js, /if \(hudTool\)/);
   assert.match(html, /src="scroll-animation\.js\?v=[^"]+"/);
   assert.equal((html.match(/class="tool-card cnc-card catalog-card"/g) || []).length, 11);
 });
