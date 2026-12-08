@@ -1,66 +1,128 @@
-# ⚡ SHADER7 WILL BE BACK IN FEW MINUTES PLEASE EXCUSE ME FOR MAINTAINANCE BREAK- Free Professional Tools Suite 
+# Shader7 — Free Online Tools & CNC Calculators
 
-![SHADER7 Banner](https://shader7.com/og-image.jpg)
+![Shader7](https://shader7.com/og-image.jpg)
 
-**Shader7** is a fast, privacy-focused, and 100% free web platform offering an essential suite of professional tools and calculators for modern makers, freelancers, and CNC engineers. 
+**Shader7** is a free, privacy-first collection of browser tools for everyday work and for CNC machinists. Every tool runs entirely in your browser: no sign-up, no paywall, and your photos, resumes and numbers never leave your device.
 
-🌐 **Live Website:** [shader7.com](https://shader7.com)
-
----
-
-## 🚀 Key Features
-
-### 💼 Professional Tools
-* **Passport Photo PRO:** AI-assisted, client-side photo cropping to exact government dimensions.
-* **CV Banao (Resume Builder):** Clean, ATS-friendly resume generation.
-* **Hourly Salary Calculator:** Instantly convert hourly wages to annual, monthly, and weekly net pay.
-* **FairShare Splitter:** Manage group finances and split travel budgets without the social awkwardness.
-* **Receipt Maker Pro:** Generate professional PDF receipts for freelance and contract work.
-
-### ⚙️ CNC Machinist Hub
-A dedicated ecosystem for manufacturing professionals and CNC programmers:
-* **Drill RPM & Feed Calculator:** Optimize spindle speed based on material and cutter.
-* **PCD Coordinates:** Get instant X/Y coordinates for bolt hole circles.
-* **Macro & G-Code Generators:** Quick generation for circular interpolation, chamfers, and standard cycles.
-* **3D CAD WebApp:** A lightweight, browser-based CAD modeling tool.
-
-### 📚 SEO-Optimized Blog
-A fully integrated, static blog featuring professional guides on career growth, personal finance, photography, and CNC engineering. 
+🌐 **Live site:** [shader7.com](https://shader7.com)
 
 ---
 
-## 🛡️ Why Choose Shader7?
+## 🧰 Tools
 
-1. **Privacy First (Client-Side Processing):** We don't want your data. Tools like the Passport Photo Maker and Resume Builder run securely *inside your browser* using JavaScript. No sensitive data is stored on our servers.
-2. **100% Free:** No paywalls, no hidden fees, and no forced subscriptions.
-3. **No Logins Required:** Get straight to work. No mandatory account creation.
-4. **PWA Ready:** Install Shader7 directly to your iOS or Android home screen for instant, app-like access.
+### Everyday tools
+
+| Tool | Folder | What it does |
+|---|---|---|
+| Passport Photo PRO | [`photopassportsizepro/`](photopassportsizepro/) | Crop photos to official passport/visa sizes and lay out print sheets |
+| CV Banao | [`cvbanao/`](cvbanao/) | ATS-friendly resume builder with 6 templates and PDF export |
+| Hourly Salary Calculator | [`hourlysalarycalculator/`](hourlysalarycalculator/) | Hourly ↔ yearly pay, work-hours tracker and attendance sheet |
+| FairShare | [`fairshare/`](fairshare/) | Split group and trip expenses and settle up |
+| Receipt Maker Pro | [`receiptpro/`](receiptpro/) | Professional PDF receipts for freelance work |
+| Photo Compressor | [`photocompressor/`](photocompressor/) | Compress JPG, PNG and WebP images |
+| Image to PDF | [`image-to-pdf/`](image-to-pdf/) | Combine images into a PDF |
+| Quick Private Chat (Ber of Chat) | [`berofchat/`](berofchat/) | Peer-to-peer browser chat (PeerJS) |
+| Wedding Shagun QR Maker | [`wedding-shagun/`](wedding-shagun/) | Wedding blessing cards and banners with a UPI Shagun QR code |
+
+### ⚙️ CNC Machinist Toolkit — [`cnc-machinist/`](cnc-machinist/)
+
+| Tool | Folder |
+|---|---|
+| Drill & Tap Speeds and Feeds Calculator (metric) | `drill/` |
+| Milling Speeds, Feeds & Machine Limits | `millingcalculation/` |
+| PCD / Bolt Hole Calculator & G-code | `pcd/` |
+| Circular Interpolation G-code (ID/OD) | `idodinterpolation/` |
+| Circular Chamfer Macro Generator | `CircularChamfer/` |
+| 90° XY Chamfer G-code Generator | `XYchamfer/` |
+| Face Mill & Contour Macro Generator | `milldrillcontour/` |
+| Universal Triangle Solver | `Triangle/` |
+| Angle Length Calculator | `angleslengthcalculator/` |
+| Siemens Sinumerik CYCLE95 Helper | `siemens/` |
+| 3D CAD Modeler | `3DCADWEB/` |
+
+### 📚 Blog
+
+The root folder holds static guide articles (`cnc-*.html`, `passport-photo-*.html`, `resume-builder-ats-guide.html` and more), listed on [`blog.html`](blog.html).
 
 ---
 
-## 🛠️ Tech Stack
-This project is built to be incredibly fast, lightweight, and heavily optimized for search engines.
-* **Frontend:** HTML5, Vanilla JavaScript
-* **Styling:** Tailwind CSS (via CDN for rapid deployment)
-* **Hosting:** GitHub Pages
-* **SEO:** Fully optimized with Schema.org markup, Open Graph tags, dynamic `sitemap.xml`, and clean routing.
+## 🛠️ Tech stack
+
+- **Plain HTML, CSS and vanilla JavaScript** — no framework, no build step needed to run the site
+- **Tailwind CSS** — compiled into `css/` (config in `tailwind.config.js`)
+- **Vendored libraries** in `js/` — Three.js, jsPDF, html2canvas, Cropper.js, KaTeX, PeerJS
+- **PWA** — `manifest.json` and service worker `sw.js`
+- **SEO** — Schema.org markup, Open Graph tags, `sitemap.xml`, `robots.txt`, `llms.txt`
+- **Hosting config** — `vercel.json` and `_headers` set security and cache headers
 
 ---
 
-## ⚙️ Salary Calculator Improvements Package
-The **Hourly Salary Calculator** features a comprehensive improvements package. The technical reference documentation is split across the following documents:
-*   [Technical Improvements Documentation](IMPROVEMENTS_DOCUMENTATION.md): Deep-dive into calculations, PDF/JPG resolution metrics (scaled 2x to 4x), data validation, and browser compatibility.
-*   [User Reference Guide](QUICK_REFERENCE.md): Detailed instruction guide, troubleshooting steps, and tips.
-*   [Before/After Quality Matrix](BEFORE_AFTER_COMPARISON.md): Core visual and feature quality comparisons.
-*   [Salary Calculator Changelog](CHANGELOG.md): Technical version history and roadmap.
+## 💻 Run locally
+
+```bash
+git clone https://github.com/shaderindia/All-Apps.git
+cd All-Apps
+```
+
+Then serve the folder with any static server:
+
+- **Windows (PowerShell):** `.\server.ps1` → http://localhost:8080/
+  Use `.\server.ps1 -Lan` (admin) to test on your phone over Wi-Fi.
+- **Anything else:** `npx serve .` or `python -m http.server 8080`
+
+Opening the HTML files directly also works for most tools, but a server is needed for the service worker and some features.
+
+### Rebuild Tailwind CSS (only after changing Tailwind classes)
+
+```bash
+npm install
+npx tailwindcss -i css/tailwind-input.css -o css/tailwind-purged.css --minify
+```
 
 ---
 
-## 💻 Local Setup & Development
+## ✅ Tests
 
-Since Shader7 relies purely on client-side technologies, running it locally is incredibly simple:
+The core calculation logic (salary, hours, attendance, FairShare, drill feeds, milling, passport layout, photo compression, CAD core, CV export and more) is covered by Node's built-in test runner. Node 18+ is required.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/shaderindia/All-Apps.git
-   ```
+```bash
+node --test tests/*.test.cjs
+```
+
+---
+
+## 📁 Project structure
+
+```
+.
+├── index.html               # Home page
+├── <tool>/                  # One folder per tool (index.html = landing, app.html = the app)
+├── cnc-machinist/           # CNC toolkit, one subfolder per calculator
+├── *.html                   # Blog articles and site pages (about, faq, privacy, terms…)
+├── css/  js/  fonts/  webfonts/  icons/  assets/  screenshots/
+├── tests/                   # Node test suites (*.test.cjs)
+├── scratch/                 # One-off maintenance scripts (Python)
+├── sw.js  manifest.json     # PWA
+└── sitemap.xml  robots.txt  llms.txt
+```
+
+---
+
+## 📄 More documentation
+
+Salary calculator details:
+
+- [Improvements documentation](IMPROVEMENTS_DOCUMENTATION.md)
+- [Quick reference](QUICK_REFERENCE.md)
+- [Before / after comparison](BEFORE_AFTER_COMPARISON.md)
+- [Changelog](CHANGELOG.md)
+
+---
+
+## 🔒 Privacy
+
+All processing happens client-side. Read the full [privacy policy](https://shader7.com/privacy-policy.html).
+
+## 📬 Contact
+
+Found a bug or have an idea? Open an [issue](https://github.com/shaderindia/All-Apps/issues) or use the [contact page](https://shader7.com/contact.html).
