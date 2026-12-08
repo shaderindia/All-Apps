@@ -32,6 +32,14 @@ const STATUS_OPENED = "UPI App Opened";
 const STATUS_CLAIMED = "Guest says paid — check bank";
 const COL_RECEIVED = 9; // column I: tick after you see the money in your bank / UPI app
 
+// Auto-verify (verifyBankEmails) trusts ONLY emails from these addresses, and only when Gmail
+// shows they passed DMARC (really sent by that domain). Put your bank's UPI credit-alert
+// address here, for example
+// const BANK_SENDERS = ["alerts@hdfcbank.net"];   Left empty, auto-verify stays off.
+const BANK_SENDERS = [];
+// The Web App URL is public, so cap how many new guest rows can be added per hour (stops spam).
+const MAX_NEW_ROWS_PER_HOUR = 120;
+
 function getOrCreateLedgerSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
@@ -98,6 +106,16 @@ function cleanCell(value, maxLen) {
   return text;
 }
 
+// Counts new rows per clock hour; returns false once MAX_NEW_ROWS_PER_HOUR is reached.
+function allowNewRow() {
+  const cache = CacheService.getScriptCache();
+  const key = "newRows:" + Math.floor(Date.now() / 3600000);
+  const count = Number(cache.get(key) || 0);
+  if (count >= MAX_NEW_ROWS_PER_HOUR) return false;
+  cache.put(key, String(count + 1), 3700);
+  return true;
+}
+
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -142,18 +160,22 @@ function doPost(e) {
     }
 
     if (existingRow > 0) {
-      const currentStatus = String(values[existingRow - 1][4] || "");
-      // Never downgrade: VERIFIED stays VERIFIED, "says paid" doesn't go back to "App Opened".
-      let nextStatus = status;
-      if (currentStatus.indexOf("VERIFIED") === 0) nextStatus = currentStatus;
-      else if (currentStatus !== STATUS_OPENED && currentStatus !== "" && status === STATUS_OPENED) nextStatus = currentStatus;
-      if (hasRealName) sheet.getRange(existingRow, 3).setValue(guestName);
-      if (amount > 0) sheet.getRange(existingRow, 4).setValue(amount);
+      const current = values[existingRow - 1];
+      const currentStatus = String(current[4] || "");
+      // Locked once you've ticked "Received in Bank" or it was auto-verified: nobody can edit it.
+      if (current[COL_RECEIVED - 1] === true || currentStatus.indexOf("VERIFIED") === 0) return jsonOut({ ok: true });
+      // Name and amount can change only until the guest says they've paid; after that only
+      // empty fields (UTR, blessing) can be filled in, so a stranger can't rewrite the row.
+      const stillOpen = currentStatus === STATUS_OPENED || currentStatus === "";
+      const nextStatus = status === STATUS_OPENED && !stillOpen ? currentStatus : status;
+      if (stillOpen && hasRealName) sheet.getRange(existingRow, 3).setValue(guestName);
+      if (stillOpen && amount > 0) sheet.getRange(existingRow, 4).setValue(amount);
       sheet.getRange(existingRow, 5).setValue(nextStatus);
-      if (utr) sheet.getRange(existingRow, 6).setNumberFormat("@").setValue(utr);
-      if (blessing) sheet.getRange(existingRow, 7).setValue(blessing);
+      if (utr && (stillOpen || !String(current[5] || "").trim())) sheet.getRange(existingRow, 6).setNumberFormat("@").setValue(utr);
+      if (blessing && (stillOpen || !String(current[6] || "").trim())) sheet.getRange(existingRow, 7).setValue(blessing);
       sheet.getRange(existingRow, 8).setValue(now);
     } else {
+      if (!allowNewRow()) return jsonOut({ ok: false, error: "too many requests, try again later" });
       const row = lastRow + 1;
       sheet.getRange(row, 1, 1, 8).setValues([[now, refCode, guestName, amount, status, "", blessing, now]]);
       sheet.getRange(row, COL_RECEIVED).insertCheckboxes();
@@ -168,36 +190,52 @@ function doPost(e) {
 
 /**
  * Optional Zero-Cost Auto-Verification via Bank Credit Emails:
- * In Apps Script -> Triggers -> Add Trigger -> verifyBankEmails -> Time-driven -> Every 5 minutes.
- * Scans recent bank UPI credit alert emails in your Gmail for matching #SHG-XXXXXX ref codes.
+ * 1. Put your bank's credit-alert email address in BANK_SENDERS at the top of this script.
+ * 2. In Apps Script -> Triggers -> Add Trigger -> verifyBankEmails -> Time-driven -> Every 5 minutes.
+ * A row is marked verified only when an email from that address, which passed Gmail's
+ * DMARC check, mentions both the guest's #SHG-XXXXXX ref code and the same amount.
+ * Anyone can email you text like "credited SHG-1234", so other senders are ignored.
  * Note: not every bank includes the UPI note in its alert email — if yours doesn't, verify by UTR.
  */
 function verifyBankEmails() {
+  const senders = BANK_SENDERS.map(function (a) { return String(a).trim().toLowerCase(); }).filter(Boolean);
+  if (!senders.length) return; // auto-verify is off until you add your bank's address
+
   const sheet = getOrCreateLedgerSheet();
   const lastRow = lastLedgerRow(sheet);
   if (lastRow <= 1) return;
   const values = sheet.getRange(1, 1, lastRow, HEADERS.length).getValues();
 
-  const threads = GmailApp.search("newer_than:7d (credited OR UPI) SHG", 0, 50);
+  const query = "newer_than:7d SHG (" + senders.map(function (a) { return "from:" + a; }).join(" OR ") + ")";
+  const threads = GmailApp.search(query, 0, 50);
   if (!threads.length) return;
 
-  const found = {};
+  const found = {}; // ref code -> email texts (commas removed) that mention it
   threads.forEach(function (thread) {
     thread.getMessages().forEach(function (msg) {
-      const text = (msg.getSubject() + "\\n" + msg.getPlainBody()).toUpperCase();
+      const fromMatch = String(msg.getFrom() || "").toLowerCase().match(/[^\\s<>"]+@[^\\s<>"]+/);
+      if (!fromMatch || senders.indexOf(fromMatch[0]) === -1) return;
+      // Gmail records whether the sender's domain really sent it (DMARC). No pass = likely spoofed.
+      const domain = fromMatch[0].split("@")[1];
+      const auth = String(msg.getHeader("Authentication-Results") || "").toLowerCase();
+      const dmarc = auth.match(/dmarc=pass[^;]*header\\.from=([a-z0-9.-]+)/);
+      if (!dmarc || (dmarc[1] !== domain && !domain.endsWith("." + dmarc[1]))) return;
+      const text = (msg.getSubject() + "\\n" + msg.getPlainBody()).toUpperCase().replace(/,/g, "");
       const matches = text.match(/SHG-[A-Z0-9]{4,8}\\b/g) || [];
-      matches.forEach(function (code) { found[code] = true; });
+      matches.forEach(function (code) { (found[code] = found[code] || []).push(text); });
     });
   });
 
   for (let i = 1; i < values.length; i++) {
     const refCode = String(values[i][1] || "").trim().toUpperCase();
     const status = String(values[i][4] || "");
-    if (refCode && status.indexOf("VERIFIED") !== 0 && found[refCode]) {
-      sheet.getRange(i + 1, 5).setValue("VERIFIED (Bank Email)");
-      sheet.getRange(i + 1, COL_RECEIVED).setValue(true);
-      sheet.getRange(i + 1, 8).setValue(new Date());
-    }
+    const amount = Math.floor(Number(values[i][3]) || 0);
+    if (!refCode || status.indexOf("VERIFIED") === 0 || !found[refCode] || amount <= 0) continue;
+    const amountRe = new RegExp("(RS\\\\.?|INR|₹)\\\\s*" + amount + "(\\\\.0{1,2})?(?![0-9])");
+    if (!found[refCode].some(function (text) { return amountRe.test(text); })) continue;
+    sheet.getRange(i + 1, 5).setValue("VERIFIED (Bank Email)");
+    sheet.getRange(i + 1, COL_RECEIVED).setValue(true);
+    sheet.getRange(i + 1, 8).setValue(new Date());
   }
 }
 `;

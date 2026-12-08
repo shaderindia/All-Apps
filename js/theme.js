@@ -1,3 +1,15 @@
+// Clickjacking guard: if another website loads this page inside a frame, break out of it.
+// (GitHub Pages can't send a frame-ancestors header, so this does the job in the browser.)
+(function() {
+  if (window.top === window.self) return;
+  let sameSite = false;
+  try { sameSite = window.top.location.origin === window.location.origin; } catch (e) {}
+  if (!sameSite) {
+    try { window.top.location.replace(window.location.href); } catch (e) {}
+    document.documentElement.style.display = 'none';
+  }
+})();
+
 (function() {
   const THEME_KEY = 'shader7_theme';
   const PWA_DISMISS_KEY = 'shader7_pwa_dismissed';
