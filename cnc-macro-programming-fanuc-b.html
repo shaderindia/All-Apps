@@ -6,28 +6,88 @@
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Fanuc Custom Macro B, explained through the Shader7 generators | Shader7</title>
-<meta content="Learn Fanuc Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading the real macro programs written by the Shader7 face milling, chamfer and circle-milling generators." name="description"/>
+<title>Fanuc Macro B Programming Explained | Shader7</title>
+<meta content="Learn Fanuc Custom Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading real macro programs from the Shader7 face milling and chamfer generators." name="description"/>
 <link href="https://www.shader7.com/cnc-macro-programming-fanuc-b.html" rel="canonical"/>
 <meta content="Fanuc Custom Macro B, explained through the Shader7 generators" property="og:title"/>
-<meta content="Learn Fanuc Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading the real macro programs written by the Shader7 face milling, chamfer and circle-milling generators." property="og:description"/>
+<meta content="Learn Fanuc Custom Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading real macro programs from the Shader7 face milling and chamfer generators." property="og:description"/>
 <meta content="https://www.shader7.com/cnc-macro-programming-fanuc-b.html" property="og:url"/>
 <meta content="article" property="og:type"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Fanuc Custom Macro B, explained through the Shader7 generators", "author": {"@type": "Person", "name": "Nishikant Xalxo"}, "publisher": {"@type": "Organization", "name": "SHADER7"}, "datePublished": "2026-05-25", "dateModified": "2026-11-20", "description": "Learn Fanuc Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading the real macro programs written by the Shader7 face milling, chamfer and circle-milling generators.", "wordCount": 1299}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Fanuc Custom Macro B, explained through the Shader7 generators",
+  "author": {
+    "@type": "Person",
+    "name": "Nishikant Xalxo",
+    "url": "https://www.shader7.com/about.html"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "SHADER7",
+    "url": "https://www.shader7.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.shader7.com/icons/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "datePublished": "2026-05-25",
+  "dateModified": "2026-11-20",
+  "description": "Learn Fanuc Custom Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading real macro programs from the Shader7 face milling and chamfer generators.",
+  "wordCount": 1299,
+  "image": "https://www.shader7.com/assets/og/cnc-macro-editor-app-c13d8c-960.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://www.shader7.com/cnc-macro-programming-fanuc-b.html"
+  }
+}
+</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Custom Macro B standard on every Fanuc control?", "acceptedAnswer": {"@type": "Answer", "text": "Not always. It is an option on some models. Check your control's parameters or ask your machine builder."}}, {"@type": "Question", "name": "What is the difference between IF/GOTO and WHILE?", "acceptedAnswer": {"@type": "Answer", "text": "IF/GOTO jumps to a block number when a condition is true and can jump forwards or backwards. WHILE/DO/END repeats a block while a condition is true and is easier to read for loops."}}, {"@type": "Question", "name": "Can I edit the generated variables at the machine?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. That is the point of the macro format. Change the values in the assignment lines at the top of the program, such as the final depth or angle, without touching the toolpath lines."}}, {"@type": "Question", "name": "Why does the face-milling loop use LT and GT with negative numbers?", "acceptedAnswer": {"@type": "Answer", "text": "Depths below the top face are negative, so a deeper cut is a smaller number. \"#1 LT #2\" means #1 has gone deeper than the final depth."}}, {"@type": "Question", "name": "Which Shader7 tools write macro code?", "acceptedAnswer": {"@type": "Answer", "text": "The Mill / Drill Contour face milling program, the Circular Chamfer and XY Chamfer generators, the ID / OD Circular Interpolation generator, and the Parametric Macro dialect in 3D CAD Studio."}}]}</script>
 <style>body { font-family: 'Inter', sans-serif; }</style>
 <link crossorigin="" href="https://cdnjs.cloudflare.com" rel="preconnect"/>
 <link href="/css/tailwind.min.css" rel="stylesheet"/>
 <meta content="Fanuc Custom Macro B, explained through the Shader7 generators" name="twitter:title"/>
-<meta content="Learn Fanuc Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading the real macro programs written by the Shader7 face milling, chamfer and circle-milling generators." name="twitter:description"/>
+<meta content="Learn Fanuc Custom Macro B variables, arithmetic, IF/GOTO and WHILE loops by reading real macro programs from the Shader7 face milling and chamfer generators." name="twitter:description"/>
 <meta content="#f8fafc" name="theme-color"/>
 <link href="/css/font-awesome.min.css" rel="stylesheet"/>
 <link href="/css/landing.css?v=20260903g" rel="stylesheet"/>
 <link href="/css/pages.css?v=20260903g" rel="stylesheet"/>
 <script defer="" src="/js/pages.js?v=20260903g"></script>
-<meta content="https://www.shader7.com/assets/articles/cnc-macro-editor-app-c13d8c-960.webp" property="og:image"/>
-<meta content="https://www.shader7.com/assets/articles/cnc-macro-editor-app-c13d8c-960.webp" name="twitter:image"/>
-<meta content="summary_large_image" name="twitter:card"/></head>
+<meta content="https://www.shader7.com/assets/og/cnc-macro-editor-app-c13d8c-960.jpg" property="og:image"/>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta content="https://www.shader7.com/assets/og/cnc-macro-editor-app-c13d8c-960.jpg" name="twitter:image"/>
+<meta content="summary_large_image" name="twitter:card"/><meta property="og:site_name" content="SHADER7">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.shader7.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Guides",
+      "item": "https://www.shader7.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Fanuc Macro B Programming Explained",
+      "item": "https://www.shader7.com/cnc-macro-programming-fanuc-b.html"
+    }
+  ]
+}
+</script>
+</head>
 <body class="bg-gray-50 text-gray-800 site-page article-page"><a class="skip-link" href="#main-content">
  Skip to article
 </a>

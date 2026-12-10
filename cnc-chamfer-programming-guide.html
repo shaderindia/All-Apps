@@ -6,28 +6,89 @@
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>CNC chamfer programs with the Shader7 Circular and XY Chamfer generators | Shader7</title>
-<meta content="How to use the Shader7 Circular Chamfer Macro Generator for bore edges and the XY Chamfer Generator for rectangular parts, what each macro variable means, and what to check before running the code." name="description"/>
+<title>CNC Chamfer Programming: Circular &amp; XY Macros | Shader7</title>
+<meta content="Use the Shader7 Circular Chamfer macro for bore edges and the XY Chamfer generator for rectangular parts: what each macro variable means and what to check." name="description"/>
 <link href="https://www.shader7.com/cnc-chamfer-programming-guide.html" rel="canonical"/>
 <meta content="CNC chamfer programs with the Shader7 Circular and XY Chamfer generators" property="og:title"/>
-<meta content="How to use the Shader7 Circular Chamfer Macro Generator for bore edges and the XY Chamfer Generator for rectangular parts, what each macro variable means, and what to check before running the code." property="og:description"/>
+<meta content="Use the Shader7 Circular Chamfer macro for bore edges and the XY Chamfer generator for rectangular parts: what each macro variable means and what to check." property="og:description"/>
 <meta content="https://www.shader7.com/cnc-chamfer-programming-guide.html" property="og:url"/>
 <meta content="article" property="og:type"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "CNC chamfer programs with the Shader7 Circular and XY Chamfer generators", "author": {"@type": "Person", "name": "Nishikant Xalxo", "email": "nxdecore@gmail.com"}, "publisher": {"@type": "Organization", "name": "SHADER7"}, "datePublished": "2026-05-25", "dateModified": "2026-11-20", "description": "How to use the Shader7 Circular Chamfer Macro Generator for bore edges and the XY Chamfer Generator for rectangular parts, what each macro variable means, and what to check before running the code.", "wordCount": 1560}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "CNC chamfer programs with the Shader7 Circular and XY Chamfer generators",
+  "author": {
+    "@type": "Person",
+    "name": "Nishikant Xalxo",
+    "email": "nxdecore@gmail.com",
+    "url": "https://www.shader7.com/about.html"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "SHADER7",
+    "url": "https://www.shader7.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.shader7.com/icons/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "datePublished": "2026-05-25",
+  "dateModified": "2026-11-20",
+  "description": "Use the Shader7 Circular Chamfer macro for bore edges and the XY Chamfer generator for rectangular parts: what each macro variable means and what to check.",
+  "wordCount": 1560,
+  "image": "https://www.shader7.com/assets/og/cnc-chamfer-app-4c0ce0-960.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://www.shader7.com/cnc-chamfer-programming-guide.html"
+  }
+}
+</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which generator should I use?", "acceptedAnswer": {"@type": "Answer", "text": "Use the Circular Chamfer generator for the top edge of a bore or hole. Use the XY Chamfer generator for the straight outside edges of a rectangular part."}}, {"@type": "Question", "name": "Why does the circular macro need a D register?", "acceptedAnswer": {"@type": "Answer", "text": "It uses cutter radius compensation (G41) so the same program works with different chamfer mills. You store the effective radius in the D register instead of changing the program."}}, {"@type": "Question", "name": "Can I change the chamfer size at the machine?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The main values are stored as # variables at the top of each program. Editing #2 (final depth) or #4 (angle) changes the chamfer without regenerating the code."}}, {"@type": "Question", "name": "Which controls does the code run on?", "acceptedAnswer": {"@type": "Answer", "text": "The code uses Fanuc Custom Macro B syntax (WHILE/DO/END, # variables). It also suits controls with Macro B compatible options. Always check the program in your control's simulation first."}}, {"@type": "Question", "name": "Can I download the program?", "acceptedAnswer": {"@type": "Answer", "text": "The circular generator offers Download .NC and Copy Code. The XY generator has Copy Code."}}]}</script>
 <style>body { font-family: 'Inter', sans-serif; }</style>
 <link crossorigin="" href="https://cdnjs.cloudflare.com" rel="preconnect"/>
 <link href="/css/tailwind.min.css" rel="stylesheet"/>
 <meta content="CNC chamfer programs with the Shader7 Circular and XY Chamfer generators" name="twitter:title"/>
-<meta content="How to use the Shader7 Circular Chamfer Macro Generator for bore edges and the XY Chamfer Generator for rectangular parts, what each macro variable means, and what to check before running the code." name="twitter:description"/>
+<meta content="Use the Shader7 Circular Chamfer macro for bore edges and the XY Chamfer generator for rectangular parts: what each macro variable means and what to check." name="twitter:description"/>
 <meta content="#f8fafc" name="theme-color"/>
 <link href="/css/font-awesome.min.css" rel="stylesheet"/>
 <link href="/css/landing.css?v=20260903g" rel="stylesheet"/>
 <link href="/css/pages.css?v=20260903g" rel="stylesheet"/>
 <script defer="" src="/js/pages.js?v=20260903g"></script>
-<meta content="https://www.shader7.com/assets/articles/cnc-chamfer-app-4c0ce0-960.webp" property="og:image"/>
-<meta content="https://www.shader7.com/assets/articles/cnc-chamfer-app-4c0ce0-960.webp" name="twitter:image"/>
-<meta content="summary_large_image" name="twitter:card"/></head>
+<meta content="https://www.shader7.com/assets/og/cnc-chamfer-app-4c0ce0-960.jpg" property="og:image"/>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta content="https://www.shader7.com/assets/og/cnc-chamfer-app-4c0ce0-960.jpg" name="twitter:image"/>
+<meta content="summary_large_image" name="twitter:card"/><meta property="og:site_name" content="SHADER7">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.shader7.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Guides",
+      "item": "https://www.shader7.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "CNC Chamfer Programming",
+      "item": "https://www.shader7.com/cnc-chamfer-programming-guide.html"
+    }
+  ]
+}
+</script>
+</head>
 <body class="bg-gray-50 text-gray-800 site-page article-page"><a class="skip-link" href="#main-content">
  Skip to article
 </a>

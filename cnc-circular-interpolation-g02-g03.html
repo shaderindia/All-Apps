@@ -6,17 +6,54 @@
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>ID and OD circle milling with the Shader7 Circular Interpolation Generator | Shader7</title>
-<meta content="How the Shader7 ID / OD Circular Interpolation Generator builds helical G03 macro programs for bores and bosses in G17, G18 or G19, what each # variable means, and how to set the feed." name="description"/>
+<title>ID/OD Circle Milling with G02/G03 Macros | Shader7</title>
+<meta content="How the Shader7 ID/OD Circular Interpolation Generator writes helical G03 macros for bores and bosses in G17, G18 or G19, each # variable, and feed setup." name="description"/>
 <meta content="G02 G-code, G03 G-code, circular interpolation, CNC programming, IJK vector offsets, G17 G18 G19 planes, cutter compensation, G41 G42, thread milling, helical interpolation, feed rate calculator, CNC machining" name="keywords"/>
 <meta content="Nishikant Xalxo" name="author"/>
 <link href="https://www.shader7.com/cnc-circular-interpolation-g02-g03.html" rel="canonical"/>
 <meta content="ID and OD circle milling with the Shader7 Circular Interpolation Generator" property="og:title"/>
-<meta content="How the Shader7 ID / OD Circular Interpolation Generator builds helical G03 macro programs for bores and bosses in G17, G18 or G19, what each # variable means, and how to set the feed." property="og:description"/>
+<meta content="How the Shader7 ID/OD Circular Interpolation Generator writes helical G03 macros for bores and bosses in G17, G18 or G19, each # variable, and feed setup." property="og:description"/>
 <meta content="https://www.shader7.com/cnc-circular-interpolation-g02-g03.html" property="og:url"/>
 <meta content="article" property="og:type"/>
-<meta content="https://www.shader7.com/screenshots/gcode-reference.webp" property="og:image"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "ID and OD circle milling with the Shader7 Circular Interpolation Generator", "author": {"@type": "Person", "name": "Nishikant Xalxo", "email": "nxdecore@gmail.com", "sameAs": ["https://instagram.com/nishix_vamp"]}, "publisher": {"@type": "Organization", "name": "SHADER7", "url": "https://www.shader7.com/"}, "datePublished": "2026-05-25", "dateModified": "2026-11-20", "description": "How the Shader7 ID / OD Circular Interpolation Generator builds helical G03 macro programs for bores and bosses in G17, G18 or G19, what each # variable means, and how to set the feed.", "wordCount": 1459}</script>
+<meta content="https://www.shader7.com/assets/og/gcode-reference.jpg" property="og:image"/>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "ID and OD circle milling with the Shader7 Circular Interpolation Generator",
+  "author": {
+    "@type": "Person",
+    "name": "Nishikant Xalxo",
+    "email": "nxdecore@gmail.com",
+    "sameAs": [
+      "https://instagram.com/nishix_vamp"
+    ],
+    "url": "https://www.shader7.com/about.html"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "SHADER7",
+    "url": "https://www.shader7.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.shader7.com/icons/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "datePublished": "2026-05-25",
+  "dateModified": "2026-11-20",
+  "description": "How the Shader7 ID/OD Circular Interpolation Generator writes helical G03 macros for bores and bosses in G17, G18 or G19, each # variable, and feed setup.",
+  "wordCount": 1459,
+  "image": "https://www.shader7.com/assets/og/gcode-reference.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://www.shader7.com/cnc-circular-interpolation-g02-g03.html"
+  }
+}
+</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does the program use cutter compensation (G41/G42)?", "acceptedAnswer": {"@type": "Answer", "text": "No. The cutter radius (#5) is built into the toolpath radius. To adjust size, change #30 (diameter to make) or #5 at the control."}}, {"@type": "Question", "name": "Why does it use G03 only?", "acceptedAnswer": {"@type": "Answer", "text": "G03 with a bore is climb milling, which usually gives a better finish and longer tool life on modern machines. For OD work it is conventional milling, which some shops prefer on rigid setups. Change G03 to G02 in the output if your process needs the other direction."}}, {"@type": "Question", "name": "Can I use it on a horizontal machine or for side features?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose G18 or G19 as the active plane; the program uses the right axes and arc centre words for that plane."}}, {"@type": "Question", "name": "What does Safety Engage do?", "acceptedAnswer": {"@type": "Answer", "text": "For OD milling, it adds clearance between the tool and the boss before the tool feeds onto the circle, so it never plunges onto the part."}}, {"@type": "Question", "name": "Is the code specific to Fanuc?", "acceptedAnswer": {"@type": "Answer", "text": "It uses Fanuc Custom Macro B syntax (# variables, IF/GOTO) and G52. It also suits controls with Macro B compatible options. Verify on your control before cutting."}}]}</script>
 <style>
         body { font-family: 'Inter', sans-serif; }
@@ -27,14 +64,41 @@
 <link crossorigin="" href="https://cdnjs.cloudflare.com" rel="preconnect"/>
 <link href="/css/tailwind.min.css" rel="stylesheet"/>
 <meta content="ID and OD circle milling with the Shader7 Circular Interpolation Generator" name="twitter:title"/>
-<meta content="How the Shader7 ID / OD Circular Interpolation Generator builds helical G03 macro programs for bores and bosses in G17, G18 or G19, what each # variable means, and how to set the feed." name="twitter:description"/>
+<meta content="How the Shader7 ID/OD Circular Interpolation Generator writes helical G03 macros for bores and bosses in G17, G18 or G19, each # variable, and feed setup." name="twitter:description"/>
 <meta content="#f8fafc" name="theme-color"/>
 <link href="/css/font-awesome.min.css" rel="stylesheet"/>
 <link href="/css/landing.css?v=20260903g" rel="stylesheet"/>
 <link href="/css/pages.css?v=20260903g" rel="stylesheet"/>
 <script defer="" src="/js/pages.js?v=20260903g"></script>
-<meta content="https://www.shader7.com/screenshots/gcode-reference.webp" name="twitter:image"/>
-<meta content="summary_large_image" name="twitter:card"/></head>
+<meta content="https://www.shader7.com/assets/og/gcode-reference.jpg" name="twitter:image"/>
+<meta content="summary_large_image" name="twitter:card"/><meta property="og:site_name" content="SHADER7">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://www.shader7.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Guides",
+      "item": "https://www.shader7.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "ID/OD Circle Milling with G02/G03 Macros",
+      "item": "https://www.shader7.com/cnc-circular-interpolation-g02-g03.html"
+    }
+  ]
+}
+</script>
+</head>
 <body class="bg-gray-50 text-gray-800 antialiased font-light site-page article-page"><a class="skip-link" href="#main-content">
  Skip to article
 </a>
