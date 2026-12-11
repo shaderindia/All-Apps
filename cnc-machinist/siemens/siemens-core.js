@@ -134,7 +134,7 @@
   function toolCallBlock(mode, name, number) {
     if (mode === 'number') {
       const n = Number(number);
-      if (!Number.isInteger(n) || n < 1 || n > 32000) throw new Error('Tool number must be a whole number from 1 to 32000.');
+      if (!Number.isInteger(n) || n < 1 || n > 31999) throw new Error('Tool number must be a whole number from 1 to 31999.');
       return `T${n} D1`;
     }
     const clean = String(name || '').toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 32);
@@ -163,7 +163,7 @@
     const match = /^\s*T\s*(\d+)\b/i.exec(String(label || ''));
     if (!match) throw new Error('Tool ID must start with a numeric T number, for example T12 or T12 (ROUGH_OD).');
     const value = Number(match[1]);
-    if (!Number.isInteger(value) || value < 1 || value > 32000) throw new Error('Tool number must be from T1 to T32000.');
+    if (!Number.isInteger(value) || value < 1 || value > 31999) throw new Error('Tool number must be from T1 to T31999.');
     return value;
   }
 
@@ -195,7 +195,7 @@
     text += '; WITH TOOL MANAGEMENT ACTIVE, CREATE EACH TOOL ON THE CONTROL FIRST.\r\n';
     text += '; CHECK EVERY VALUE ON THE TOOL LIST BEFORE MACHINING.\r\n\r\n';
     clean.forEach(tool => {
-      if (tool.tNo > 32000) throw new Error(`T${tool.tNo} is outside the Sinumerik range T1-T32000.`);
+      if (tool.tNo > 31999) throw new Error(`T${tool.tNo} is outside the Sinumerik range T1-T31999.`);
       const key = `${tool.tNo}:${tool.edge}`;
       if (seen.has(key)) throw new Error(`Duplicate T${tool.tNo} D${tool.edge} offset.`);
       seen.add(key);

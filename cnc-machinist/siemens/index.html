@@ -1219,7 +1219,7 @@
           </div>
           <div class="form-group hidden" id="toolCallNumGroup">
             <label for="toolCallNum">Tool Number (T)</label>
-            <input type="number" id="toolCallNum" value="1" step="1" min="1" max="32000" required oninput="resetTurningResults()">
+            <input type="number" id="toolCallNum" value="1" step="1" min="1" max="31999" required oninput="resetTurningResults()">
           </div>
         </div>
         <p class="field-note">By name writes <code>T="ROUGH_TURN" D1</code> for controls with tool management (common on 840D sl and 828D). By number writes <code>T1 D1</code> for controls without it, such as most 808D machines.</p>
@@ -1662,7 +1662,7 @@
             <tr>
               <td><code>NPP</code></td>
               <td>Contour Name</td>
-              <td>Contour subprogram name or an inline label range. Generated programs use <code>"CONTOUR_START:CONTOUR_END"</code> so the MPF stays self-contained.</td>
+              <td>Contour subprogram name or an inline label range. Generated programs use <code>"CONTOUR_START:CONTOUR_END"</code>, with the contour stored after <code>M30</code> as Siemens specifies, so the MPF stays self-contained.</td>
             </tr>
             <tr>
               <td><code>MID</code></td>
@@ -1752,7 +1752,7 @@
   </div>
 </footer>
 
-<script src="siemens-core.js?v=20261211-2"></script>
+<script src="siemens-core.js?v=20261211-3"></script>
 <script>
 'use strict';
 
@@ -2002,6 +2002,7 @@ function generateSiemensTurningCode() {
   } else {
     const cycle = SiemensCore.cycle95Call(p, 'CONTOUR_START:CONTOUR_END');
     const cycleMode = op === 'rough' ? 'COMPLETE' : op.toUpperCase();
+    g += '; MID, FALX AND _VRT ARE PER-SIDE VALUES (MID: CYCLE SETTING _ZSD[0] = 0 OR 1)\n';
     g += L(cycle.line, `${cycleMode}, LONGITUDINAL ${turnType.toUpperCase()}, VARI=${cycle.vari}`);
   }
 
@@ -2009,11 +2010,11 @@ function generateSiemensTurningCode() {
   g += L(`G00 G40 X${f3(retractX)} M09`, 'RADIAL CLEARANCE, CANCEL COMP, COOLANT OFF');
   g += L('G00 Z100.000', 'RETRACT ALONG Z AFTER RADIAL CLEARANCE');
   g += L('M05', 'SPINDLE STOP');
-  if (op === 'facing') g += L('M30', 'PROGRAM END');
-  else g += L('GOTOF PROGRAM_END', 'SKIP THE CONTOUR DURING NORMAL EXECUTION') + '\n';
+  g += L('M30', 'PROGRAM END') + '\n';
 
-  // Inline contour range read by CYCLE95.
+  // Siemens: a contour section inside the main program is stored after M30.
   if (op !== 'facing') {
+    g += '; --- FINISHED CONTOUR READ BY CYCLE95 (NOT EXECUTED DIRECTLY) ---\n';
     g += L('CONTOUR_START:', 'START OF CYCLE95 FINISHED CONTOUR');
     const sign = turnType === "id" ? 1 : -1;
     if (leadCorner === "chamfer") {
@@ -2044,9 +2045,7 @@ function generateSiemensTurningCode() {
 
     const safeRetractX = turnType === "od" ? blank + 2 : Math.max(0, blank - 2);
     g += L(`G01 X${f3(safeRetractX)} Z-${f3(length)}`, 'END FACE OUT TO CLEARANCE DIAMETER');
-    g += L('CONTOUR_END:', 'END OF CONTOUR') + '\n';
-    g += 'PROGRAM_END:\n';
-    g += L('M30', 'PROGRAM END');
+    g += L('CONTOUR_END:', 'END OF CONTOUR');
   }
   turningCode = g;
 

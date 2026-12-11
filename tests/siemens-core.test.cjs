@@ -68,9 +68,9 @@ test('validates front chamfer/radius room and finishing allowances', () => {
   assert.throws(()=>core.validateTurningInput({...base,allowZ:60}), /Z finishing allowance/);
 });
 
-test('limits tool numbers to the Sinumerik range T1-T32000', () => {
-  assert.equal(core.parseToolNumber('T32000'), 32000);
-  assert.throws(()=>core.parseToolNumber('T32001'), /T1 to T32000/);
+test('limits tool numbers to T1-T31999 (valid on 808D, 828D and 840D)', () => {
+  assert.equal(core.parseToolNumber('T31999'), 31999);
+  assert.throws(()=>core.parseToolNumber('T32000'), /T1 to T31999/);
 });
 
 test('treats FALX as a per-side allowance when counting passes', () => {
@@ -82,8 +82,8 @@ test('treats FALX as a per-side allowance when counting passes', () => {
 test('writes tool calls by name or by number', () => {
   assert.equal(core.toolCallBlock('name','rough turn'), 'T="ROUGH_TURN" D1');
   assert.equal(core.toolCallBlock('number','',12), 'T12 D1');
-  assert.throws(()=>core.toolCallBlock('number','',0), /1 to 32000/);
-  assert.throws(()=>core.toolCallBlock('number','',40000), /1 to 32000/);
+  assert.throws(()=>core.toolCallBlock('number','',0), /1 to 31999/);
+  assert.throws(()=>core.toolCallBlock('number','',32000), /1 to 31999/);
 });
 
 test('builds a runnable offset program ending in M30', () => {
