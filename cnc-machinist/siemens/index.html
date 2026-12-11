@@ -15,7 +15,7 @@
   
   <title>Siemens Sinumerik CYCLE95 Helper &amp; Tool Setup | SHADER7</title>
   <meta name="description" content="Build and check Siemens Sinumerik CYCLE95 turning programs for 840D, 828D and 808D: simulate OD/ID paths, get speeds and feeds, and export tool-offset files.">
-  <meta name="keywords" content="siemens cnc calculator, sinumerik turning cycle, cycle95 roughing, siemens g-code generator, lathe tool offset card, .toa download, cnc machinist tools, shader7">
+  <meta name="keywords" content="siemens cnc calculator, sinumerik turning cycle, cycle95 roughing, siemens g-code generator, lathe tool offset card, sinumerik tool offset program, cnc machinist tools, shader7">
   <meta name="author" content="Nishikant Xalxo">
   <meta name="robots" content="index, follow">
 
@@ -31,7 +31,7 @@
   <link rel="preload" href="/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/fonts.css">
   <!-- FontAwesome 6 -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/css/font-awesome.min.css">
 
   <style>
     :root, [data-theme="light"] {
@@ -1102,7 +1102,7 @@
       <i class="fa-solid fa-arrows-spin"></i> Turning WebApp (CYCLE95)
     </button>
     <button class="dashboard-tab" onclick="switchView('tool-card-view', this)">
-      <i class="fa-solid fa-table-list"></i> Tool Offset Card (.TOA)
+      <i class="fa-solid fa-table-list"></i> Tool Offset Card
     </button>
     <button class="dashboard-tab" onclick="switchView('calc-view', this)">
       <i class="fa-solid fa-calculator"></i> Speeds &amp; Feeds Calc
@@ -1177,7 +1177,7 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="allowX">Finishing Allow. X (FALX)</label>
+            <label for="allowX">Finish Allow. X per side (FALX)</label>
             <div class="input-wrapper">
               <input type="number" id="allowX" value="0.4" step="0.1" min="0" required oninput="resetTurningResults()">
               <div class="input-suffix">mm</div>
@@ -1208,6 +1208,21 @@
             </label>
           </div>
         </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="toolCallMode">Tool Call</label>
+            <select id="toolCallMode" onchange="toggleToolCallInput(); resetTurningResults();">
+              <option value="name" selected>By name</option>
+              <option value="number">By number</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="toolCallNumGroup">
+            <label for="toolCallNum">Tool Number (T)</label>
+            <input type="number" id="toolCallNum" value="1" step="1" min="1" max="32000" required oninput="resetTurningResults()">
+          </div>
+        </div>
+        <p class="field-note">By name writes <code>T="ROUGH_TURN" D1</code> for controls with tool management (common on 840D sl and 828D). By number writes <code>T1 D1</code> for controls without it, such as most 808D machines.</p>
 
         <div class="form-row">
           <div class="form-group">
@@ -1280,7 +1295,7 @@
           <div class="cycle-options-content">
             <div class="form-row"><div class="form-group"><label for="turnPlungeFeed">Plunge feed (FF2)</label><div class="input-wrapper"><input type="number" id="turnPlungeFeed" value="0.175" step="0.005" min="0.001" required oninput="resetTurningResults()"><div class="input-suffix">mm/r</div></div></div><div class="form-group"><label for="turnFinishFeed">Finishing feed (FF3)</label><div class="input-wrapper"><input type="number" id="turnFinishFeed" value="0.160" step="0.005" min="0.001" required oninput="resetTurningResults()"><div class="input-suffix">mm/r</div></div></div></div>
             <div class="form-row"><div class="form-group"><label for="turnDwell">Chip dwell (DT)</label><div class="input-wrapper"><input type="number" id="turnDwell" value="0" step="0.1" min="0" required oninput="resetTurningResults()"><div class="input-suffix">s</div></div></div><div class="form-group"><label for="turnChipLength">Chip path (DAM)</label><div class="input-wrapper"><input type="number" id="turnChipLength" value="0" step="1" min="0" required oninput="resetTurningResults()"><div class="input-suffix">mm</div></div></div></div>
-            <div class="form-group"><label for="turnLiftOff">Contour lift-off (_VRT)</label><div class="input-wrapper"><input type="number" id="turnLiftOff" value="0.5" step="0.1" min="0" required oninput="resetTurningResults()"><div class="input-suffix">mm</div></div><p class="field-note">MID and _VRT are positive radius values. Confirm the cycle settings used by your control software version.</p></div>
+            <div class="form-group"><label for="turnLiftOff">Contour lift-off (_VRT)</label><div class="input-wrapper"><input type="number" id="turnLiftOff" value="0.5" step="0.1" min="0" required oninput="resetTurningResults()"><div class="input-suffix">mm</div></div><p class="field-note">MID, FALX and _VRT are positive per-side (radius) values. Confirm the cycle settings used by your control software version.</p></div>
           </div>
         </details>
         <p id="turningError" class="inline-error" role="alert" hidden></p>
@@ -1434,8 +1449,8 @@
         <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 8px;">
           <span><i class="fa-solid fa-list-check"></i> Sinumerik Tool Offset Table</span>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="secondary-btn" onclick="downloadTOAArchive()" title="Download Siemens .TOA archive file">
-              <i class="fa-solid fa-file-arrow-down"></i> .TOA Archive
+            <button class="secondary-btn" onclick="downloadOffsetProgram()" title="Download an MPF program that writes these offsets">
+              <i class="fa-solid fa-file-arrow-down"></i> Offset Program (.MPF)
             </button>
             <button class="secondary-btn" onclick="downloadCSVOffsets()" title="Export CSV for Excel">
               <i class="fa-solid fa-file-csv"></i> CSV
@@ -1452,7 +1467,7 @@
             <p>No tools added to the offset setup card yet. Fill in offsets on the left or click a Quick Preset.</p>
           </div>
         </div>
-        <p class="field-note" style="margin-top: 12px;">The .TOA export uses the numeric part of each T identifier as the Sinumerik tool data-record number. Confirm the record and edge numbers against the target control before importing.</p>
+        <p class="field-note" style="margin-top: 12px;">The offset program writes each tool with <code>$TC_DP</code> variables, using the T number and edge you entered. Run it once in AUTO or MDA. With tool management active, create the tools on the control first, and check every value in the tool list before machining.</p>
       </div>
     </div>
 
@@ -1652,12 +1667,12 @@
             <tr>
               <td><code>MID</code></td>
               <td>Infeed Depth</td>
-              <td>Maximum depth of cut per pass along radius (\(a_p\)), programmed as positive number.</td>
+              <td>Maximum depth of cut per pass along radius (a<sub>p</sub>), programmed as positive number.</td>
             </tr>
             <tr>
               <td><code>FALZ / FALX</code></td>
               <td>Finishing Allowance</td>
-              <td>Finishing allowance on longitudinal axis Z (FALZ) and diameter axis X (FALX).</td>
+              <td>Finishing allowance in Z (FALZ) and in X (FALX). Both are per-side values, like MID.</td>
             </tr>
             <tr>
               <td><code>FF1</code></td>
@@ -1737,7 +1752,7 @@
   </div>
 </footer>
 
-<script src="siemens-core.js?v=20260905-2"></script>
+<script src="siemens-core.js?v=20261211-2"></script>
 <script>
 'use strict';
 
@@ -1824,6 +1839,11 @@ function showToast(msg) {
   }, 2400);
 }
 
+function toggleToolCallInput() {
+  const byNumber = document.getElementById('toolCallMode').value === 'number';
+  document.getElementById('toolCallNumGroup').classList.toggle('hidden', !byNumber);
+}
+
 function toggleSpeedModeInput() {
   const mode = document.getElementById("turnSpeedMode").value;
   const label = document.getElementById("speedLabel");
@@ -1895,7 +1915,8 @@ function generateSiemensTurningCode() {
     profile:document.getElementById('contourStyle').value,
     stepDia:document.getElementById('stepDia').value,
     stepLen:document.getElementById('stepLen').value,
-    includeFacing:document.getElementById('includeFacing').checked
+    includeFacing:document.getElementById('includeFacing').checked,
+    leadCorner:document.getElementById('leadCorner').value
   };
   let metrics;
   try {
@@ -1926,99 +1947,106 @@ function generateSiemensTurningCode() {
   const dateStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   
   const toolCallName = turnType === "id" ? 'BORING_BAR' : op === 'finish_only' ? 'FINISH_TURN' : 'ROUGH_TURN';
+  let toolCall;
+  try {
+    toolCall = SiemensCore.toolCallBlock(document.getElementById('toolCallMode').value, toolCallName, document.getElementById('toolCallNum').value);
+  } catch (error) {
+    showInlineError('turningError', error.message);
+    showToast(error.message);
+    return;
+  }
+
+  // Sinumerik comments start with ';' and run to the end of the block.
+  // Output stays plain ASCII so every control and transfer tool reads it.
+  const L = (code, note) => note ? `${code} ; ${note}\n` : `${code}\n`;
+  const f3 = v => Number(v).toFixed(3);
+  const corner = SiemensCore.leadCornerGeometry(leadCorner);
 
   let g = '; ==========================================================\n';
   g += '; SHADER7 SINUMERIK 840D / 828D TURNING PROGRAM\n';
   g += '; PROGRAM NAME: SHAFT_CYCLE95.MPF\n';
   g += `; CREATED: ${dateStr}\n`;
-  g += `; BLANK: Ø${blank} mm | FINISH: Ø${target} mm | LENGTH: ${length} mm\n`;
+  g += `; BLANK: DIA ${blank} MM | FINISH: DIA ${target} MM | LENGTH: ${length} MM\n`;
   g += `; OPERATION: ${op === 'rough' ? 'COMPLETE ROUGH + FINISH' : op.toUpperCase()} (${turnType.toUpperCase()}) | PROFILE: ${profile.toUpperCase()}\n`;
+  g += '; VERIFY IN SIMULATION OR SINUTRAIN BEFORE RUNNING ON A MACHINE\n';
   g += '; ==========================================================\n\n';
 
-  g += 'G18 G90 G95 G54 DIAMON (ZX PLANE, FEED/REV, WORK OFFSET, DIAMETER PROGRAMMING)\n';
-  g += `T="${toolCallName}" D1 (LOAD TOOL & OFFSET EDGE 1)\n`;
-  g += '; NOTE: CYCLE95 MANAGES TOOL-RADIUS COMPENSATION FROM THE ACTIVE D OFFSET\n';
+  g += L('G18 G90 G95 G54 DIAMON', 'ZX PLANE, ABSOLUTE, FEED/REV, WORK OFFSET, DIAMETER X');
+  g += L(toolCall, toolCall.startsWith('T="') ? 'TOOL BY NAME (TOOL MANAGEMENT)' : 'TOOL BY NUMBER, EDGE 1');
+  g += '; CYCLE95 APPLIES TOOL NOSE RADIUS COMPENSATION FROM THE ACTIVE D OFFSET\n';
 
   if (speedMode === "G96") {
-    g += `G96 S${speed} M03 LIMS=${lims} (CONSTANT SURFACE SPEED ${speed} m/min, MAX ${lims} RPM)\n`;
+    g += L(`G96 S${speed} LIMS=${lims} M03`, `CONSTANT SURFACE SPEED ${speed} M/MIN, MAX ${lims} RPM`);
   } else {
-    g += `G97 S${speed} M03 (DIRECT SPINDLE SPEED ${speed} RPM, CW)\n`;
+    g += L(`G97 S${speed} M03`, `FIXED SPINDLE SPEED ${speed} RPM`);
   }
 
-  const approachX = (turnType === "od" ? blank + 4 : Math.max(0, blank - 4)).toFixed(3);
-  g += `G00 X${approachX} Z5.000 M08 (RAPID APPROACH, COOLANT ON)\n\n`;
+  const approachX = f3(turnType === "od" ? blank + 4 : Math.max(0, blank - 4));
+  g += L(`G00 X${approachX} Z5.000 M08`, 'RAPID APPROACH, COOLANT ON') + '\n';
 
   // Optional facing cut, or the entire operation in facing-only mode.
   if ((includeFacing || op === 'facing') && turnType === "od") {
     g += '; --- FACE OFF PASS ---\n';
     g += 'G00 Z0.500\n';
-    g += `G01 Z0.000 F${(feed * 0.8).toFixed(3)}\n`;
-    g += 'G01 X-1.600 (FACE PAST CENTER)\n';
+    g += `G01 Z0.000 F${f3(feed * 0.8)}\n`;
+    g += L('G01 X-1.600', 'FACE PAST CENTER');
     g += `G00 X${approachX} Z2.000\n\n`;
   }
 
-  // CYCLE95 Stock Removal Block (Siemens 840D/828D Standard: NPP, MID, FALZ, FALX, FAL, FF1, FF2, FF3, VARI, DT, DAM, _VRT)
-  const fFeed = p.finishFeed.toFixed(3);
+  // CYCLE95 stock removal (NPP, MID, FALZ, FALX, FAL, FF1, FF2, FF3, VARI, DT, DAM, _VRT)
+  const fFeed = f3(p.finishFeed);
 
   g += '; --- CYCLE95 STOCK REMOVAL ---\n';
   if (op === "facing") {
-    g += '; FACING-ONLY OPERATION COMPLETE (NO CYCLE95 CALL)\n';
+    g += '; FACING-ONLY OPERATION, NO CYCLE95 CALL\n';
   } else {
     const cycle = SiemensCore.cycle95Call(p, 'CONTOUR_START:CONTOUR_END');
     const cycleMode = op === 'rough' ? 'COMPLETE' : op.toUpperCase();
-    g += `${cycle.line} (${cycleMode} · LONGITUDINAL ${turnType.toUpperCase()} · VARI=${cycle.vari})\n`;
+    g += L(cycle.line, `${cycleMode}, LONGITUDINAL ${turnType.toUpperCase()}, VARI=${cycle.vari}`);
   }
 
   const retractX = turnType === 'id' ? Math.max(0, blank - 4) : blank + 20;
-  g += `G00 G40 X${retractX.toFixed(3)} M09 (RADIAL CLEARANCE, CANCEL COMP, COOLANT OFF)\n`;
-  g += 'G00 Z100.000 (RETRACT ALONG Z AFTER RADIAL CLEARANCE)\n';
-  g += 'M05 (SPINDLE STOP)\n';
-  if (op === 'facing') g += 'M30 (PROGRAM END / REWIND)\n';
-  else g += 'GOTOF PROGRAM_END (SKIP INLINE CONTOUR DURING NORMAL EXECUTION)\n\n';
+  g += L(`G00 G40 X${f3(retractX)} M09`, 'RADIAL CLEARANCE, CANCEL COMP, COOLANT OFF');
+  g += L('G00 Z100.000', 'RETRACT ALONG Z AFTER RADIAL CLEARANCE');
+  g += L('M05', 'SPINDLE STOP');
+  if (op === 'facing') g += L('M30', 'PROGRAM END');
+  else g += L('GOTOF PROGRAM_END', 'SKIP THE CONTOUR DURING NORMAL EXECUTION') + '\n';
 
   // Inline contour range read by CYCLE95.
-  if (op !== 'facing') g += 'CONTOUR_START: (START OF CYCLE95 PROFILE DEFINITION)\n';
-
-  let startX = target;
-  if (op !== 'facing' && leadCorner === "chamfer") {
-    const chamferStep = turnType === "id" ? 3.0 : -3.0;
-    startX = Math.max(0, target + chamferStep);
-    g += `G01 X${startX.toFixed(3)} Z0.000 F${fFeed}\n`;
-    g += `G01 X${target.toFixed(3)} Z-1.500 (1.5 x 45 CHAMFER)\n`;
-  } else if (op !== 'facing' && leadCorner === "radius") {
-    const radStep = turnType === "id" ? 4.0 : -4.0;
-    startX = Math.max(0, target + radStep);
-    g += `G01 X${startX.toFixed(3)} Z0.000 F${fFeed}\n`;
-    const arcCmd = turnType === "id" ? 'G02' : 'G03';
-    g += `${arcCmd} X${target.toFixed(3)} Z-2.000 CR=2.000 (R2.0 CORNER RADIUS)\n`;
-  } else if (op !== 'facing') {
-    g += `G01 X${target.toFixed(3)} Z0.000 F${fFeed}\n`;
-  }
-
-  if (op === 'facing') {
-    // No contour subprogram is emitted for a facing-only operation.
-  } else if (profile === "straight") {
-    g += `G01 X${target.toFixed(3)} Z-${length.toFixed(3)} (STRAIGHT ${turnType === "id" ? "BORE" : "OD"})\n`;
-  } else if (profile === "step") {
-    const stepMidDiaVal = stepDia;
-    const stepLenVal = stepLen;
-    g += `G01 X${target.toFixed(3)} Z-${stepLenVal.toFixed(3)} (FIRST STEP)\n`;
-    g += `G01 X${stepMidDiaVal.toFixed(3)} Z-${stepLenVal.toFixed(3)} (SHOULDER FACE)\n`;
-    g += `G01 X${stepMidDiaVal.toFixed(3)} Z-${length.toFixed(3)} (SECOND STEP)\n`;
-  } else if (profile === "taper") {
-    g += `G01 X${blank.toFixed(3)} Z-${length.toFixed(3)} (TAPER CONTOUR)\n`;
-  } else {
-    const filRad = Math.max(0.1, Math.min(2, stepLen, length - stepLen, Math.abs(stepDia - target) / 2));
-    g += `G01 X${target.toFixed(3)} Z-${stepLen.toFixed(3)} RND=${filRad.toFixed(3)} (FILLET INTO SHOULDER)\n`;
-    g += `G01 X${stepDia.toFixed(3)} Z-${stepLen.toFixed(3)} (ROUNDED SHOULDER FACE)\n`;
-    g += `G01 X${stepDia.toFixed(3)} Z-${length.toFixed(3)} (SECOND DIAMETER)\n`;
-  }
-
   if (op !== 'facing') {
-    const safeRetractX = turnType === "od" ? (blank + 2).toFixed(3) : Math.max(0, blank - 2).toFixed(3);
-    g += `G01 X${safeRetractX} Z-${length.toFixed(3)} (END FACE TO CLEARANCE DIAMETER)\n`;
-    g += 'CONTOUR_END: (END OF INLINE CONTOUR RANGE)\n\n';
-    g += 'PROGRAM_END:\nM30 (PROGRAM END / REWIND)\n';
+    g += L('CONTOUR_START:', 'START OF CYCLE95 FINISHED CONTOUR');
+    const sign = turnType === "id" ? 1 : -1;
+    if (leadCorner === "chamfer") {
+      g += L(`G01 X${f3(target + sign * corner.dx)} Z0.000 F${fFeed}`);
+      g += L(`G01 X${f3(target)} Z-${f3(corner.dz)}`, `${corner.dz} X 45 DEG CHAMFER`);
+    } else if (leadCorner === "radius") {
+      g += L(`G01 X${f3(target + sign * corner.dx)} Z0.000 F${fFeed}`);
+      g += L(`${turnType === "id" ? 'G02' : 'G03'} X${f3(target)} Z-${f3(corner.dz)} CR=${f3(corner.dz)}`, `R${corner.dz} CORNER RADIUS`);
+    } else {
+      g += L(`G01 X${f3(target)} Z0.000 F${fFeed}`);
+    }
+
+    if (profile === "straight") {
+      g += L(`G01 X${f3(target)} Z-${f3(length)}`, `STRAIGHT ${turnType === "id" ? "BORE" : "OD"}`);
+    } else if (profile === "step") {
+      g += L(`G01 X${f3(target)} Z-${f3(stepLen)}`, 'FIRST DIAMETER');
+      g += L(`G01 X${f3(stepDia)} Z-${f3(stepLen)}`, 'SHOULDER FACE');
+      g += L(`G01 X${f3(stepDia)} Z-${f3(length)}`, 'SECOND DIAMETER');
+    } else if (profile === "taper") {
+      g += L(`G01 X${f3(blank)} Z-${f3(length)}`, 'TAPER');
+    } else {
+      const filRad = Math.min(2, stepLen - corner.dz, length - stepLen, Math.abs(stepDia - target) / 2);
+      const rnd = filRad >= 0.1 ? ` RND=${f3(filRad)}` : '';
+      g += L(`G01 X${f3(target)} Z-${f3(stepLen)}${rnd}`, rnd ? 'FILLET INTO SHOULDER' : 'FIRST DIAMETER');
+      g += L(`G01 X${f3(stepDia)} Z-${f3(stepLen)}`, 'SHOULDER FACE');
+      g += L(`G01 X${f3(stepDia)} Z-${f3(length)}`, 'SECOND DIAMETER');
+    }
+
+    const safeRetractX = turnType === "od" ? blank + 2 : Math.max(0, blank - 2);
+    g += L(`G01 X${f3(safeRetractX)} Z-${f3(length)}`, 'END FACE OUT TO CLEARANCE DIAMETER');
+    g += L('CONTOUR_END:', 'END OF CONTOUR') + '\n';
+    g += 'PROGRAM_END:\n';
+    g += L('M30', 'PROGRAM END');
   }
   turningCode = g;
 
@@ -2146,6 +2174,28 @@ function downloadMPFFile() {
   showToast("SHAFT_CYCLE95.MPF downloaded!");
 }
 
+function pushLeadCorner(leadCorner, target, turnType) {
+  // Adds the front chamfer or radius to the finishing pass, matching the contour in the program.
+  const c = SiemensCore.leadCornerGeometry(leadCorner);
+  const sign = turnType === 'id' ? 1 : -1;
+  if (!c.dz) {
+    toolpathSteps.push({ x: target, z: 0, type: 'feed', desc: turnType === 'id' ? 'TOUCH INTERNAL FACE' : 'TOUCH FACE' });
+    return;
+  }
+  const startX = target + sign * c.dx;
+  toolpathSteps.push({ x: startX, z: 0, type: 'feed', desc: leadCorner === 'chamfer' ? 'START OF CHAMFER' : 'START OF CORNER RADIUS' });
+  if (leadCorner === 'chamfer') {
+    toolpathSteps.push({ x: target, z: -c.dz, type: 'feed', desc: 'CHAMFER' });
+  } else {
+    const r = c.dz, segs = 6;
+    for (let i = 1; i <= segs; i++) {
+      const a = (Math.PI / 2) * i / segs;
+      // Quarter arc from the face (Z0) to the diameter (Z-r); X is a diameter value.
+      toolpathSteps.push({ x: target + sign * 2 * r * (1 - Math.sin(a)), z: -r * (1 - Math.cos(a)), type: 'feed', desc: 'CORNER RADIUS' });
+    }
+  }
+}
+
 function calculateToolpathSteps(blank, target, length, infeed, allowX, allowZ, profile, stepDia, stepLen, includeFacing, leadCorner, turnType, operation) {
   toolpathSteps = [];
   const doRoughing = operation === 'rough' || operation === 'rough_only';
@@ -2169,7 +2219,7 @@ function calculateToolpathSteps(blank, target, length, infeed, allowX, allowZ, p
     toolpathSteps.push({ x: safeBoreX, z: 5, type: 'rapid', desc: 'APPROACH HOLE CENTER' });
 
     let currentX = blank;
-    const finalX = target - allowX;
+    const finalX = target - 2 * allowX; // FALX is per side
     const resolvedStepDia = stepDia;
     const resolvedStepLen = stepLen;
 
@@ -2186,8 +2236,8 @@ function calculateToolpathSteps(blank, target, length, infeed, allowX, allowZ, p
     }
 
     if (doFinishing) {
-      toolpathSteps.push({ x: target, z: 2, type: 'rapid', desc: 'APPROACH TARGET BORE' });
-      toolpathSteps.push({ x: target, z: 0, type: 'feed', desc: 'TOUCH INTERNAL FACE' });
+      toolpathSteps.push({ x: target + SiemensCore.leadCornerGeometry(leadCorner).dx, z: 2, type: 'rapid', desc: 'APPROACH TARGET BORE' });
+      pushLeadCorner(leadCorner, target, turnType);
       if (profile === 'straight') toolpathSteps.push({ x: target, z: -length, type: 'feed', desc: 'FINISH BORE WALL' });
       else if (profile === 'taper') toolpathSteps.push({ x: blank, z: -length, type: 'feed', desc: 'FINISH INTERNAL TAPER' });
       else {
@@ -2212,7 +2262,7 @@ function calculateToolpathSteps(blank, target, length, infeed, allowX, allowZ, p
 
     // Roughing passes
     let currentX = blank;
-    const finalX = target + allowX;
+    const finalX = target + 2 * allowX; // FALX is per side
 
     let resolvedStepDia = stepDia;
     if (!resolvedStepDia || resolvedStepDia <= target || resolvedStepDia >= blank) {
@@ -2244,8 +2294,8 @@ function calculateToolpathSteps(blank, target, length, infeed, allowX, allowZ, p
 
     // Finishing pass
     if (doFinishing) {
-      toolpathSteps.push({ x: target, z: 2, type: 'rapid', desc: 'RAPID TO FINISHING DIA' });
-      toolpathSteps.push({ x: target, z: 0, type: 'feed', desc: 'TOUCH FACE' });
+      toolpathSteps.push({ x: target - SiemensCore.leadCornerGeometry(leadCorner).dx, z: 2, type: 'rapid', desc: 'RAPID TO FINISHING DIA' });
+      pushLeadCorner(leadCorner, target, turnType);
 
     if (profile === 'straight') {
       toolpathSteps.push({ x: target, z: -length, type: 'feed', desc: 'FINISH PROFILE TO Z END' });
@@ -2374,7 +2424,7 @@ function executeSimStep() {
   toolZ = step.z;
   
   const cmdCode = step.type === 'rapid' ? 'G00' : 'G01';
-  updateSimHud(`${cmdCode} X${toolX.toFixed(2)} Z${toolZ.toFixed(2)} (${step.desc})`, toolX, toolZ);
+  updateSimHud(`${cmdCode} X${toolX.toFixed(2)} Z${toolZ.toFixed(2)} ; ${step.desc}`, toolX, toolZ);
   
   if (step.type === 'feed') {
     updateMaterialCutMove(prevZ, prevX / 2, toolZ, toolX / 2);
@@ -2602,13 +2652,10 @@ function highlightGCode(text) {
     let line = lines[i];
     if (!line.trim() && i === lines.length - 1) continue;
     
-    let escaped = line
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-    
-    escaped = escaped.replace(/(\(.*?\))/g, '<span class="gcode-comment">$1</span>');
-    escaped = escaped.replace(/(;.*?)$/g, '<span class="gcode-comment">$1</span>');
+    const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const cut = line.indexOf(';');
+    const comment = cut >= 0 ? `<span class="gcode-comment">${esc(line.slice(cut))}</span>` : '';
+    let escaped = esc(cut >= 0 ? line.slice(0, cut) : line);
     escaped = escaped.replace(/\b(G\d{2,3}|M\d{2,3}|CYCLE\d{2,3}|LIMS|NPP|MID|FALZ|FALX|FAL|FF1|FF2|FF3|VARI|DT|DAM|DIAMON|DIAMOF)\b/gi, '<span class="gcode-cmd">$1</span>');
     escaped = escaped.replace(/\b([XZR])(-?\d+\.?\d*)\b/gi, '<span class="gcode-coord">$1<span class="gcode-val">$2</span></span>');
     escaped = escaped.replace(/\b(F)(-?\d+\.?\d*)\b/gi, '<span class="gcode-feed">$1<span class="gcode-val">$2</span></span>');
@@ -2616,7 +2663,7 @@ function highlightGCode(text) {
     escaped = escaped.replace(/\b([DT])(\d+)\b/gi, '<span class="gcode-tool">$1<span class="gcode-val">$2</span></span>');
     escaped = escaped.replace(/\b(T=)(".*?")/gi, '<span class="gcode-tool">$1<span class="gcode-val">$2</span></span>');
     
-    html += `<div class="gcode-line">${escaped}</div>`;
+    html += `<div class="gcode-line">${escaped}${comment}</div>`;
   }
   return html;
 }
@@ -2858,31 +2905,30 @@ function renderSetupToolsList() {
   printTableBody.innerHTML = printHtml;
 }
 
-// Download Sinumerik .TOA Tool Offset Archive
-function downloadTOAArchive() {
+// Download an MPF program that writes the offsets on the control
+function downloadOffsetProgram() {
   if (setupTools.length === 0) {
-    showToast("Add at least one tool to download .TOA archive.");
+    showToast("Add at least one tool to download the offset program.");
     return;
   }
-
-  let toa;
+  let program;
   try {
-    toa = SiemensCore.buildTOAArchive(setupTools);
+    program = SiemensCore.buildOffsetProgram(setupTools);
   } catch (error) {
     showInlineError('toolError', error.message);
     return;
   }
-
-  const blob = new Blob([toa], { type: 'text/plain;charset=utf-8' });
+  showInlineError('toolError');
+  const blob = new Blob([program], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = "TOOL_OFFSET.TOA";
+  a.download = "TOOL_OFFSETS.MPF";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast("TOOL_OFFSET.TOA archive downloaded!");
+  showToast("TOOL_OFFSETS.MPF downloaded!");
 }
 
 // Export CSV Table
@@ -2892,9 +2938,11 @@ function downloadCSVOffsets() {
     return;
   }
 
+  // Quote text cells, double inner quotes, and neutralise spreadsheet formulas.
+  const cell = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
   let csv = "Tool_ID,Edge_D,Type,Length_X,Length_Z,Radius_R,Point_Dir,Wear_X,Wear_Z\n";
   setupTools.forEach(t => {
-    csv += `"${t.num}",${t.edge},"${t.type}",${t.l1.toFixed(3)},${t.l2.toFixed(3)},${t.rad.toFixed(3)},${t.dir},${t.wx.toFixed(3)},${t.wz.toFixed(3)}
+    csv += `${cell(t.num)},${t.edge},${cell(t.type)},${t.l1.toFixed(3)},${t.l2.toFixed(3)},${t.rad.toFixed(3)},${t.dir},${t.wx.toFixed(3)},${t.wz.toFixed(3)}
 `;
   });
 

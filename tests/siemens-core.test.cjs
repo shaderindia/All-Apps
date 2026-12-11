@@ -53,3 +53,45 @@ test('exports offsets using entered T numbers and rejects duplicates', () => {
   assert.throws(()=>core.buildTOAArchive([tool,tool]),/Duplicate T12 D2/);
   assert.throws(()=>core.parseToolNumber('ROUGH_OD'),/must start/);
 });
+
+test('validates front chamfer/radius room and finishing allowances', () => {
+  assert.deepEqual(core.leadCornerGeometry('chamfer'), {dx:3, dz:1.5});
+  assert.deepEqual(core.leadCornerGeometry('radius'), {dx:4, dz:2});
+  assert.deepEqual(core.leadCornerGeometry('none'), {dx:0, dz:0});
+  assert.throws(()=>core.validateTurningInput({...base,profile:'step',stepLen:1,leadCorner:'chamfer'}), /front chamfer/);
+  assert.throws(()=>core.validateTurningInput({...base,length:1.5,leadCorner:'radius'}), /front radius/);
+  assert.throws(()=>core.validateTurningInput({...base,blank:10,target:3,leadCorner:'radius'}), /larger than 4 mm/);
+  assert.doesNotThrow(()=>core.validateTurningInput({...base,profile:'step',stepLen:3,leadCorner:'radius'}));
+  assert.throws(()=>core.validateTurningInput({...base,allowX:20}), /per side/);
+  assert.doesNotThrow(()=>core.validateTurningInput({...base,allowX:19.9}));
+  assert.doesNotThrow(()=>core.validateTurningInput({...base,operation:'finish_only',allowX:40}));
+  assert.throws(()=>core.validateTurningInput({...base,allowZ:60}), /Z finishing allowance/);
+});
+
+test('limits tool numbers to the Sinumerik range T1-T32000', () => {
+  assert.equal(core.parseToolNumber('T32000'), 32000);
+  assert.throws(()=>core.parseToolNumber('T32001'), /T1 to T32000/);
+});
+
+test('treats FALX as a per-side allowance when counting passes', () => {
+  // 80 -> 40 mm leaves 20 mm per side; 1 mm allowance leaves 19 mm to rough at 2 mm per pass.
+  assert.equal(core.turningMetrics({...base,allowX:1}).roughPasses, 10);
+  assert.equal(core.turningMetrics({...base,allowX:2}).roughPasses, 9);
+});
+
+test('writes tool calls by name or by number', () => {
+  assert.equal(core.toolCallBlock('name','rough turn'), 'T="ROUGH_TURN" D1');
+  assert.equal(core.toolCallBlock('number','',12), 'T12 D1');
+  assert.throws(()=>core.toolCallBlock('number','',0), /1 to 32000/);
+  assert.throws(()=>core.toolCallBlock('number','',40000), /1 to 32000/);
+});
+
+test('builds a runnable offset program ending in M30', () => {
+  const tool={num:'T3 (BORE Ø)',edge:1,type:'Rougher',typeCode:500,l1:88.6,l2:120,rad:.4,dir:2,wx:0,wz:-0.02};
+  const mpf=core.buildOffsetProgram([tool],'2026-12-11');
+  assert.match(mpf,/\$TC_DP2\[3,1\]=2 ;/);
+  assert.match(mpf,/\$TC_DP13\[3,1\]=-0\.020 ;/);
+  assert.match(mpf,/M30 ; PROGRAM END\r\n$/);
+  assert.doesNotMatch(mpf,/[^\x00-\x7f]/);
+  assert.doesNotMatch(mpf,/^;\$PATH/m);
+});

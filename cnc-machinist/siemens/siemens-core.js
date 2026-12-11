@@ -20,6 +20,13 @@
     return base + (turnType === 'id' ? 2 : 0);
   }
 
+  // Front-edge feature on the finished contour: diameter change (dx) and axial length (dz).
+  function leadCornerGeometry(leadCorner) {
+    if (leadCorner === 'chamfer') return {dx:3, dz:1.5};
+    if (leadCorner === 'radius') return {dx:4, dz:2};
+    return {dx:0, dz:0};
+  }
+
   function validateTurningInput(input) {
     if (!OPERATIONS.has(input.operation)) throw new Error('Choose a supported machining mode.');
     if (!TURN_TYPES.has(input.turnType)) throw new Error('Choose OD or ID turning.');
@@ -41,7 +48,8 @@
       chipLength: number(input.chipLength, 'Chip-breaking path length', {allowZero:true}),
       liftOff: number(input.liftOff, 'Lift-off distance', {allowZero:true}),
       stepDia: Number(input.stepDia),
-      stepLen: Number(input.stepLen)
+      stepLen: Number(input.stepLen),
+      leadCorner: input.leadCorner || 'none'
     };
     if (!['G96','G97'].includes(input.speedMode)) throw new Error('Choose G96 or G97 spindle mode.');
     if (clean.turnType === 'od' && clean.target >= clean.blank) throw new Error('For OD turning, the target diameter must be smaller than the blank.');
@@ -57,13 +65,30 @@
         throw new Error(`Step diameter must be between ${Math.min(clean.blank, clean.target)} and ${Math.max(clean.blank, clean.target)} mm.`);
       }
     }
+    if (clean.operation !== 'facing') {
+      const radialStock = Math.abs(clean.blank - clean.target) / 2;
+      if ((clean.operation === 'rough' || clean.operation === 'rough_only') && clean.allowX >= radialStock) {
+        throw new Error(`X finishing allowance is per side, so it must be smaller than ${radialStock} mm (half the diameter difference).`);
+      }
+      if (clean.allowZ >= clean.length) throw new Error('Z finishing allowance must be smaller than the turned length.');
+      const corner = leadCornerGeometry(clean.leadCorner);
+      if (corner.dz) {
+        const firstLen = (input.profile === 'step' || input.profile === 'profile') ? clean.stepLen : clean.length;
+        if (corner.dz >= firstLen) {
+          throw new Error(`The front ${clean.leadCorner} needs ${corner.dz} mm of length; make the first diameter longer or choose a sharp edge.`);
+        }
+        if (clean.turnType === 'od' && clean.target <= corner.dx) {
+          throw new Error(`The front ${clean.leadCorner} needs a target diameter larger than ${corner.dx} mm.`);
+        }
+      }
+    }
     return clean;
   }
 
   function turningMetrics(input) {
     const p = validateTurningInput(input);
     const radialStock = Math.abs(p.blank - p.target) / 2;
-    const roughStock = Math.max(0, radialStock - p.allowX / 2);
+    const roughStock = Math.max(0, radialStock - p.allowX); // FALX is a per-side (radius) allowance
     const hasRoughing = p.operation === 'rough' || p.operation === 'rough_only';
     const hasFinishing = p.operation === 'rough' || p.operation === 'finish_only';
     const roughPasses = hasRoughing ? Math.ceil(roughStock / p.infeed) : 0;
@@ -106,6 +131,17 @@
     };
   }
 
+  function toolCallBlock(mode, name, number) {
+    if (mode === 'number') {
+      const n = Number(number);
+      if (!Number.isInteger(n) || n < 1 || n > 32000) throw new Error('Tool number must be a whole number from 1 to 32000.');
+      return `T${n} D1`;
+    }
+    const clean = String(name || '').toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 32);
+    if (!clean) throw new Error('Enter a tool name.');
+    return `T="${clean}" D1`;
+  }
+
   function calculateSpeedFeed(input) {
     const diameter = number(input.diameter, 'Cutting diameter');
     const cuttingSpeed = number(input.cuttingSpeed, 'Cutting speed');
@@ -127,7 +163,7 @@
     const match = /^\s*T\s*(\d+)\b/i.exec(String(label || ''));
     if (!match) throw new Error('Tool ID must start with a numeric T number, for example T12 or T12 (ROUGH_OD).');
     const value = Number(match[1]);
-    if (!Number.isInteger(value) || value < 1 || value > 99999) throw new Error('Tool number must be from T1 to T99999.');
+    if (!Number.isInteger(value) || value < 1 || value > 32000) throw new Error('Tool number must be from T1 to T32000.');
     return value;
   }
 
@@ -146,28 +182,37 @@
     return result;
   }
 
-  function buildTOAArchive(tools, date = new Date().toISOString().slice(0,10)) {
+  // Builds an MPF part program that writes the offsets when it is run (AUTO or MDA).
+  // $TC_DP variables can be written from an NC program; with tool management active
+  // each tool must already exist on the control before the program is run.
+  function buildOffsetProgram(tools, date = new Date().toISOString().slice(0,10)) {
     const clean = tools.map(normalizeStoredTool);
     const seen = new Set();
-    let text = ';$PATH=/_N_TO_DIR\r\n; SHADER7 SINUMERIK TOOL OFFSET ARCHIVE\r\n';
-    text += `; DATE: ${date}\r\n; CONTROL: SIEMENS 840D / 828D / 808D\r\n\r\n`;
+    const ascii = t => String(t).replace(/[^\x20-\x7e]/g, '?').replace(/;/g, ',');
+    let text = '; SHADER7 SINUMERIK TOOL OFFSET LOADER - TOOL_OFFSETS.MPF\r\n';
+    text += `; DATE: ${date} | CONTROL: SIEMENS 840D / 828D / 808D\r\n`;
+    text += '; RUN ONCE IN AUTO OR MDA TO WRITE THESE OFFSETS TO THE TOOL MEMORY.\r\n';
+    text += '; WITH TOOL MANAGEMENT ACTIVE, CREATE EACH TOOL ON THE CONTROL FIRST.\r\n';
+    text += '; CHECK EVERY VALUE ON THE TOOL LIST BEFORE MACHINING.\r\n\r\n';
     clean.forEach(tool => {
+      if (tool.tNo > 32000) throw new Error(`T${tool.tNo} is outside the Sinumerik range T1-T32000.`);
       const key = `${tool.tNo}:${tool.edge}`;
       if (seen.has(key)) throw new Error(`Duplicate T${tool.tNo} D${tool.edge} offset.`);
       seen.add(key);
-      text += `; --- ${tool.num.replace(/[\r\n]/g,' ')} ---\r\n`;
-      text += `$TC_DP1[${tool.tNo},${tool.edge}]=${tool.typeCode} ; Tool Type\r\n`;
-      text += `$TC_DP2[${tool.tNo},${tool.edge}]=${tool.dir} ; Cutting Edge Position\r\n`;
-      text += `$TC_DP3[${tool.tNo},${tool.edge}]=${tool.l1.toFixed(3)} ; Length 1 (X)\r\n`;
-      text += `$TC_DP4[${tool.tNo},${tool.edge}]=${tool.l2.toFixed(3)} ; Length 2 (Z)\r\n`;
-      text += `$TC_DP6[${tool.tNo},${tool.edge}]=${tool.rad.toFixed(3)} ; Radius (R)\r\n`;
-      text += `$TC_DP12[${tool.tNo},${tool.edge}]=${tool.wx.toFixed(3)} ; Wear length 1 (X)\r\n`;
-      text += `$TC_DP13[${tool.tNo},${tool.edge}]=${tool.wz.toFixed(3)} ; Wear length 2 (Z)\r\n\r\n`;
+      const k = `${tool.tNo},${tool.edge}`;
+      text += `; --- ${ascii(tool.num)} ---\r\n`;
+      text += `$TC_DP1[${k}]=${tool.typeCode} ; TOOL TYPE\r\n`;
+      text += `$TC_DP2[${k}]=${tool.dir} ; CUTTING EDGE POSITION\r\n`;
+      text += `$TC_DP3[${k}]=${tool.l1.toFixed(3)} ; LENGTH 1 (X)\r\n`;
+      text += `$TC_DP4[${k}]=${tool.l2.toFixed(3)} ; LENGTH 2 (Z)\r\n`;
+      text += `$TC_DP6[${k}]=${tool.rad.toFixed(3)} ; RADIUS\r\n`;
+      text += `$TC_DP12[${k}]=${tool.wx.toFixed(3)} ; WEAR LENGTH 1 (X)\r\n`;
+      text += `$TC_DP13[${k}]=${tool.wz.toFixed(3)} ; WEAR LENGTH 2 (Z)\r\n\r\n`;
     });
-    return text + 'M17\r\n';
+    return text + 'M30 ; PROGRAM END\r\n';
   }
 
-  const api = {cycle95Variant, validateTurningInput, turningMetrics, cycle95Call, calculateSpeedFeed, parseToolNumber, normalizeStoredTool, buildTOAArchive};
+  const api = {leadCornerGeometry, toolCallBlock, buildOffsetProgram, buildTOAArchive:buildOffsetProgram, cycle95Variant, validateTurningInput, turningMetrics, cycle95Call, calculateSpeedFeed, parseToolNumber, normalizeStoredTool};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SiemensCore = api;
 })(typeof window === 'undefined' ? globalThis : window);
